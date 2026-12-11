@@ -1,0 +1,25 @@
+# Secrets et configuration locale
+.env
+.env.*
+.env.example
+config/db.php
+config/database.php
+*secret*
+*credentials*
+
+# Données générées
+storage/logs/*
+storage/sessions/*
+storage/cache/*
+storage/uploads/*
+!storage/*/.gitkeep
+
+# Divers
+.DS_Store
+.vscode/
+# Dépendances et fichiers système à ignorer
+/vendor/
+/node_modules/
+.DS_Store
+Thumbs.db
+.vscode/

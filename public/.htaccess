@@ -1,0 +1,21 @@
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Fichiers et dossiers cachés (.env, .git...) : jamais servis
+    RewriteRule (^|/)\. - [F,L]
+
+    # Tout ce qui n'est pas un fichier réel (assets) passe par le contrôleur frontal
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+
+    # Transmettre l'en-tête Authorization à PHP (utile pour une API plus tard)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
