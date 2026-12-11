@@ -55,3 +55,14 @@
 - **Routes & Vues :** `GET/POST /inscription` (`AuthController`, `app/Views/auth/register.php`), gestion des entreprises en attente et activation dans `/admin/dashboard` (`AdminController`, `app/Views/admin/dashboard.php`).
 - **Workflow transactionnel :** création de `companies` (`pending`) + `users` (`pending`) + `user_roles` (`company_admin`) à l'inscription ; blocage de connexion avant activation ; activation par Super Admin (`active` + `activated_at`, création dans `subscriptions` avec formule choisie, journalisation `company.activated` dans `audit_logs`, insertion automatique des 8 catégories financières par défaut avec `is_system = 1` : 3 recettes et 5 dépenses).
 - **Validation CLI :** `database/test_lot3_onboarding.php` (22/22 tests réussis).
+## Lot 3 — Inscription publique, validation Super Admin et catégories financières par défaut (100% Validé)
+- **Inscription publique :** `GET /inscription` et `POST /inscription`, validation stricte (`Validator`, mot de passe ≥ 12 car., unicités email et RC).
+- **Statut d'attente :** Entreprise et administrateur créés en `status = 'pending'` avec rôle `company_admin`.
+- **Contrôle d'accès :** Blocage pré-activation dans `Auth::attempt` et `TenantMiddleware`.
+- **Espace Super Admin (`/admin/dashboard`) :** Consultation des demandes en attente, choix du plan (`plans`), validation (`/admin/companies/activate`) ou refus (`/admin/companies/reject`).
+- **Activation transactionnelle :**
+  - Statut passé à `active` + horodatage `activated_at`.
+  - Création de l'abonnement actif dans `subscriptions`.
+  - Création automatique des 8 catégories financières système (`transaction_categories` avec `is_system = 1`).
+  - Traçabilité complète dans `audit_logs` (`action = 'company.activated'`).
+- **Tests unitaires :** `database/test_lot3_onboarding.php` validé avec succès (22/22 assertions réussies).
