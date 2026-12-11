@@ -13,6 +13,11 @@ final class BusRepository extends TenantRepository
         return 'buses';
     }
 
+    /**
+     * Recherche un bus par son numéro de plaque dans l'entreprise.
+     *
+     * @return array<string, mixed>|null
+     */
     public function findByPlate(string $plate): ?array
     {
         return Database::selectOne(

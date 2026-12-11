@@ -125,12 +125,16 @@ final class Auth
             Audit::log('auth.inactive_attempt', 'users', $userId, null, ['status' => $row['status']]);
             $msg = $row['status'] === 'disabled'
                 ? 'Ce compte a été désactivé. Veuillez contacter un administrateur.'
-                : 'Ce compte est en attente d\'activation.';
+                : 'Votre compte est en attente d\'activation par un administrateur.';
             return ['success' => false, 'error' => $msg];
         }
 
         if ($row['user_type'] === 'company') {
             $companyStatus = (string) ($row['company_status'] ?? '');
+            if ($companyStatus === 'pending') {
+                Audit::log('auth.company_pending', 'users', $userId, null, ['company_id' => $row['company_id']]);
+                return ['success' => false, 'error' => 'Votre entreprise est en attente de validation par le Super Administrateur.'];
+            }
             if ($companyStatus === 'suspended') {
                 Audit::log('auth.company_suspended', 'users', $userId, null, ['company_id' => $row['company_id']]);
                 return ['success' => false, 'error' => 'L\'accès de votre entreprise est temporairement suspendu. Contactez le support.'];

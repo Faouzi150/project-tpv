@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+/**
+ * Entité Utilisateur immuable représentant l'utilisateur authentifié.
+ */
 final class AuthUser
 {
-    /** @param list<string> $permissions */
+    /**
+     * @param list<string> $permissions
+     */
     public function __construct(
         private readonly int $id,
         private readonly ?int $companyId,

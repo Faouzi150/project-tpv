@@ -1,0 +1,24 @@
+LOT 3 - Contenu de cette archive
+================================
+
+Fichiers complets (à copier dans /Applications/MAMP/htdocs/project-tpv en conservant l'arborescence) :
+  app/Controllers/{AdminController,AuthController,DashboardController}.php
+  app/Core/{Auth,AuthUser,Tenant}.php
+  app/Middleware/{Auth,Guest,Permission,Platform,Role,Tenant}Middleware.php
+  app/Repositories/{Bus,Company,Driver,Plan,Platform,Stop,Tenant}Repository.php
+  app/Routes/web.php          (remplace l'ancien : la route /demo est supprimee)
+  app/Views/admin/dashboard.php, app/Views/auth/{login,register}.php, app/Views/dashboard/index.php
+  database/{seed_super_admin,seed_demo_data,test_lot3_onboarding,test_tenant_isolation}.php
+  README.md                   (la 1re ligne "# Transport SaaS" est un titre suppose : adaptez-le)
+
+Fichiers existants a MODIFIER avec les patchs (je n'ai que les differences, pas le fichier complet) :
+  patches/Session.php.patch        -> app/Core/Session.php   (git apply ou a la main)
+  patches/public-index.php.patch   -> public/index.php
+
+Fichiers a SUPPRIMER :
+  app/Controllers/DemoController.php
+  app/Views/demo/index.php
+
+Correction ajoutee par rapport au diff : "use App\Core\Database;" dans BusRepository,
+CompanyRepository, DriverRepository et PlanRepository (sans cet import, findByPlate(),
+findByRegistrationNo(), findByLicense() et findByCode() levaient une erreur "Class not found").

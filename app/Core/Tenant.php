@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+/**
+ * Contexte tenant immuable représentant l'entreprise courante.
+ * Garantit qu'un company_id valide et vérifié est porté tout au long du cycle de vie de la requête.
+ */
 final class Tenant
 {
     private static ?self $current = null;

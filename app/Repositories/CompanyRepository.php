@@ -13,6 +13,9 @@ final class CompanyRepository extends PlatformRepository
         return 'companies';
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function findByRegistrationNo(string $regNo): ?array
     {
         return Database::selectOne(

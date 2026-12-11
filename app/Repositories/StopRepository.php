@@ -11,6 +11,9 @@ final class StopRepository extends TenantRepository
         return 'stops';
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function findByCity(string $city): array
     {
         return $this->all(['city' => $city], 'name ASC');

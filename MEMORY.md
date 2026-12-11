@@ -50,3 +50,8 @@
 - Inscription publique des entreprises (`GET/POST /inscription`).
 - Validation/activation de l'entreprise et attribution de l'abonnement initial dans `/admin`.
 - Création automatique des catégories financières par défaut (`is_system = 1`) lors de l'activation.
+
+## Lot 3 — Validé (Onboarding, Activation & Catégories financières)
+- **Routes & Vues :** `GET/POST /inscription` (`AuthController`, `app/Views/auth/register.php`), gestion des entreprises en attente et activation dans `/admin/dashboard` (`AdminController`, `app/Views/admin/dashboard.php`).
+- **Workflow transactionnel :** création de `companies` (`pending`) + `users` (`pending`) + `user_roles` (`company_admin`) à l'inscription ; blocage de connexion avant activation ; activation par Super Admin (`active` + `activated_at`, création dans `subscriptions` avec formule choisie, journalisation `company.activated` dans `audit_logs`, insertion automatique des 8 catégories financières par défaut avec `is_system = 1` : 3 recettes et 5 dépenses).
+- **Validation CLI :** `database/test_lot3_onboarding.php` (22/22 tests réussis).

@@ -2,8 +2,25 @@
 
 declare(strict_types=1);
 
+/**
+ * Suite de tests automatisés d'isolation multi-entreprises (Lot 2B).
+ *
+ * Vérifie :
+ * 1. Création de deux tenants distincts (Tenant A et Tenant B).
+ * 2. Écriture de ressources dans le Tenant A via BusRepository.
+ * 3. Tentative de lecture du bus du Tenant A par le Tenant B -> DOIT renvoyer 404 (NotFoundException) ou null.
+ * 4. Tentative de mise à jour du bus du Tenant A par le Tenant B -> DOIT lever NotFoundException.
+ * 5. Tentative de suppression du bus du Tenant A par le Tenant B -> DOIT lever NotFoundException.
+ * 6. Les listes all() du Tenant B ne contiennent AUCUNE donnée du Tenant A.
+ * 7. Le soft-delete (deleted_at IS NOT NULL) rend la ressource invisible à son propre tenant.
+ *
+ * Usage :
+ *   php database/test_tenant_isolation.php
+ */
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
+use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Tenant;
 use App\Exceptions\NotFoundException;
@@ -27,11 +44,12 @@ function assertTest(bool $condition, string $description): void
 }
 
 try {
+    // 1. Initialisation des deux tenants
     $c1 = Database::selectOne("SELECT id, name FROM companies WHERE registration_no = '00190001'");
     $c2 = Database::selectOne("SELECT id, name FROM companies WHERE registration_no = '00160002'");
 
     if ($c1 === null || $c2 === null) {
-        fwrite(STDERR, "Erreur : Exécutez d'abord 'database/seed_demo_data.php'.\n");
+        fwrite(STDERR, "Erreur : Exécutez d'abord 'php database/seed_demo_data.php'.\n");
         exit(1);
     }
 
@@ -41,6 +59,7 @@ try {
     echo "Tenant A : ID {$tenantA->id()} ({$tenantA->name()})\n";
     echo "Tenant B : ID {$tenantB->id()} ({$tenantB->name()})\n\n";
 
+    // 2. Test d'insertion sous Tenant A
     Tenant::setCurrent($tenantA);
     $repoA = new BusRepository($tenantA);
 
@@ -58,14 +77,16 @@ try {
 
     assertTest($busId > 0, "Tenant A insère un bus (ID : {$busId}, Plaque : {$testPlate})");
 
+    // Vérifier que le bus inséré a bien le company_id de Tenant A
     $rawBus = Database::selectOne("SELECT company_id, plate_number FROM buses WHERE id = ?", [$busId]);
     assertTest((int) $rawBus['company_id'] === $tenantA->id(), "Le bus a bien été forcé avec company_id = {$tenantA->id()}");
 
+    // 3. Test de lecture par Tenant B (DOIT ÉCHOUER / RENVOYER NULL OU 404)
     Tenant::setCurrent($tenantB);
     $repoB = new BusRepository($tenantB);
 
     $foundByB = $repoB->find($busId);
-    assertTest($foundByB === null, "Tenant B appelle find({$busId}) -> retourne NULL (aucune fuite)");
+    assertTest($foundByB === null, "Tenant B appelle find({$busId}) -> retourne NULL (aucune fuite de données)");
 
     $caught404 = false;
     try {
@@ -75,6 +96,7 @@ try {
     }
     assertTest($caught404, "Tenant B appelle findOrFail({$busId}) -> lève NotFoundException (404)");
 
+    // 4. Test d'usurpation de mise à jour par Tenant B
     $updateBlocked = false;
     try {
         $repoB->update($busId, ['brand' => 'HackedByB']);
@@ -83,9 +105,11 @@ try {
     }
     assertTest($updateBlocked, "Tenant B tente d'UPDATE le bus de Tenant A -> bloqué par NotFoundException");
 
+    // Vérifier que la donnée n'a pas été altérée
     $rawBusAfter = Database::selectOne("SELECT brand FROM buses WHERE id = ?", [$busId]);
     assertTest($rawBusAfter['brand'] === 'Scania', "La marque du bus est restée intacte ('Scania')");
 
+    // 5. Test d'usurpation de suppression par Tenant B
     $deleteBlocked = false;
     try {
         $repoB->delete($busId);
@@ -94,6 +118,7 @@ try {
     }
     assertTest($deleteBlocked, "Tenant B tente de DELETE le bus de Tenant A -> bloqué par NotFoundException");
 
+    // 6. Test d'isolation de la liste complète all()
     $listB = $repoB->all();
     $leakInList = false;
     foreach ($listB as $b) {
@@ -104,6 +129,7 @@ try {
     }
     assertTest(!$leakInList, "La liste all() de Tenant B ne contient aucun enregistrement appartenant à Tenant A");
 
+    // 7. Test de suppression logique propre par Tenant A
     Tenant::setCurrent($tenantA);
     $deleted = $repoA->delete($busId);
     assertTest($deleted, "Tenant A supprime logiquement son propre bus");
@@ -112,7 +138,7 @@ try {
     assertTest(!empty($softDeletedInDb['deleted_at']), "Le bus possède bien deleted_at renseigné en base (soft-delete)");
 
     $foundAfterDelete = $repoA->find($busId);
-    assertTest($foundAfterDelete === null, "Tenant A ne voit plus le bus supprimé via find() (deleted_at IS NULL)");
+    assertTest($foundAfterDelete === null, "Tenant A ne voit plus le bus supprimé via find() (deleted_at IS NULL respecté)");
 
 } catch (Throwable $e) {
     echo "ERREUR INATTENDUE : " . $e->getMessage() . "\n";

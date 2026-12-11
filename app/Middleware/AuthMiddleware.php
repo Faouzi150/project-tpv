@@ -10,6 +10,10 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 
+/**
+ * Exige qu'un utilisateur soit authentifié.
+ * Si l'utilisateur est anonyme, le redirige vers /login avec message flash.
+ */
 final class AuthMiddleware implements MiddlewareInterface
 {
     public function handle(Request $request, callable $next): Response

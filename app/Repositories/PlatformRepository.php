@@ -10,6 +10,11 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use InvalidArgumentException;
 
+/**
+ * Classe d'accès aux données pour les tables globales de la plateforme (sans company_id),
+ * telles que `plans`, `companies`, `roles`, `permissions`, etc.
+ * Réservée aux administrateurs de la plateforme (/admin).
+ */
 abstract class PlatformRepository
 {
     public function __construct()
@@ -20,13 +25,19 @@ abstract class PlatformRepository
         }
     }
 
+    /** Nom de la table globale (ex: 'plans', 'companies', 'roles'). */
     abstract protected function table(): string;
 
+    /** Indique si la table dispose des colonnes de suppression logique (deleted_at, deleted_by). */
     protected function usesSoftDeletes(): bool
     {
         return true;
     }
 
+    /**
+     * @return array<string, mixed>
+     * @throws NotFoundException
+     */
     public function findOrFail(int $id): array
     {
         $row = $this->find($id);
@@ -36,6 +47,9 @@ abstract class PlatformRepository
         return $row;
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function find(int $id): ?array
     {
         $where = ['id = ?'];
@@ -46,6 +60,10 @@ abstract class PlatformRepository
         return Database::selectOne($sql, [$id]);
     }
 
+    /**
+     * @param array<string, mixed> $criteria
+     * @return list<array<string, mixed>>
+     */
     public function all(array $criteria = [], ?string $orderBy = null, ?int $limit = null, int $offset = 0): array
     {
         $where = [];
@@ -94,6 +112,9 @@ abstract class PlatformRepository
         return (int) ($res['total'] ?? 0);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function insert(array $data): int
     {
         unset($data['id'], $data['deleted_at'], $data['deleted_by']);
@@ -112,6 +133,9 @@ abstract class PlatformRepository
         return Database::insert($sql, array_values($data));
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function update(int $id, array $data): int
     {
         $this->findOrFail($id);

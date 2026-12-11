@@ -1,7 +1,8 @@
-aaS multi-entreprises de gestion de transport par autobus : PHP MVC, MySQL (PDO), MAMP.
+# Transport SaaS
+
+SaaS multi-entreprises de gestion de transport par autobus : PHP MVC, MySQL (PDO), MAMP.
 
 ## Installation locale (MAMP)
-
 1. Importer dans phpMyAdmin, dans cet ordre :
    - `database/schema.sql`
    - `database/triggers.sql`
@@ -38,5 +39,4 @@ aaS multi-entreprises de gestion de transport par autobus : PHP MVC, MySQL (PDO)
 - **CSRF & Sessions** : Cookie de session `TSAAS_SID` HttpOnly, SameSite Lax, jetons CSRF requis sur toutes les mutations d'état (`POST`, `PUT`, `DELETE`).
 - Seul le dossier `public/` est exposé au web.
 - `.env` n'est jamais versionné ni partagé.
-- Journaux d'audit et applicatifs : `storage/logs/` et table `audit_logs`..
-- `.env` n'est jamais versionné ni partagé.
+- Journaux d'audit et applicatifs : `storage/logs/` et table `audit_logs`.

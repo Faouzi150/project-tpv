@@ -10,6 +10,10 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Exceptions\ForbiddenException;
 
+/**
+ * Exige un rôle spécifique de la plateforme ou de l'entreprise (ex: 'super_admin' ou 'company_admin').
+ * Déclaration dans le routeur : [RoleMiddleware::class . ':super_admin']
+ */
 final class RoleMiddleware implements MiddlewareInterface
 {
     private array $roles;

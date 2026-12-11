@@ -13,6 +13,9 @@ final class DriverRepository extends TenantRepository
         return 'drivers';
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function findByLicense(string $license): ?array
     {
         return Database::selectOne(

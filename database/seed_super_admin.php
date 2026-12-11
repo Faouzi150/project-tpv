@@ -2,6 +2,17 @@
 
 declare(strict_types=1);
 
+/**
+ * Script CLI de création du Super Administrateur de la plateforme.
+ * Usage :
+ *   php database/seed_super_admin.php [email] [password] [first_name] [last_name]
+ * Par défaut :
+ *   email      : superadmin@transport-saas.dz
+ *   password   : SuperAdmin1234!
+ *   first_name : Super
+ *   last_name  : Admin
+ */
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;
@@ -45,6 +56,7 @@ Database::transaction(static function () use ($email, $password, $firstName, $la
         echo "Nouvel utilisateur créé (ID : {$userId}).\n";
     }
 
+    // Assigner le rôle super_admin
     Database::execute(
         "INSERT INTO user_roles (user_id, role_id, scope) VALUES (?, ?, 'platform') ON DUPLICATE KEY UPDATE role_id = VALUES(role_id)",
         [$userId, $roleId]

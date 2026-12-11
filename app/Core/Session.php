@@ -10,6 +10,8 @@ final class Session
 {
     private static bool $secure = false;
     private static bool $expired = false;
+    /** Simulation en mémoire pour l'environnement de test CLI */
+    private static array $cliSession = [];
 
     /** À appeler une fois par requête : retient si la connexion est en HTTPS (cookie Secure). */
     public static function init(Request $request): void
@@ -27,11 +29,17 @@ final class Session
     /** Un cookie de session est-il présent ? (sans démarrer de session pour les visiteurs anonymes) */
     public static function hasCookie(): bool
     {
+        if (PHP_SAPI === 'cli') {
+            return self::$cliSession !== [];
+        }
         return isset($_COOKIE[self::cookieName()]);
     }
 
     public static function start(): void
     {
+        if (PHP_SAPI === 'cli') {
+            return;
+        }
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
@@ -45,17 +53,17 @@ final class Session
         }
 
         if ((fileperms($path) & 0077) !== 0) {
-            @chmod($path, 0700);                   // le dossier des sessions n'est lisible que par PHP
+            @chmod($path, 0700);
         }
 
-        ini_set('session.use_strict_mode', '1');   // refuse un identifiant de session inventé par un tiers
-        ini_set('session.use_only_cookies', '1');  // jamais d'identifiant dans l'URL
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
         ini_set('session.gc_maxlifetime', (string) ($cfg['absolute_timeout'] ?? 28800));
         session_save_path($path);
         session_name(self::cookieName());
-        session_cache_limiter('');                 // les en-têtes de cache sont gérés par Response
+        session_cache_limiter('');
         session_set_cookie_params([
-            'lifetime' => 0,                       // cookie supprimé à la fermeture du navigateur
+            'lifetime' => 0,
             'path'     => '/',
             'domain'   => '',
             'secure'   => self::$secure,
@@ -96,30 +104,47 @@ final class Session
     public static function get(string $key, mixed $default = null): mixed
     {
         self::start();
+        if (PHP_SAPI === 'cli') {
+            return self::$cliSession[$key] ?? $default;
+        }
         return $_SESSION[$key] ?? $default;
     }
 
     public static function set(string $key, mixed $value): void
     {
         self::start();
+        if (PHP_SAPI === 'cli') {
+            self::$cliSession[$key] = $value;
+            return;
+        }
         $_SESSION[$key] = $value;
     }
 
     public static function has(string $key): bool
     {
         self::start();
+        if (PHP_SAPI === 'cli') {
+            return isset(self::$cliSession[$key]);
+        }
         return isset($_SESSION[$key]);
     }
 
     public static function forget(string $key): void
     {
         self::start();
+        if (PHP_SAPI === 'cli') {
+            unset(self::$cliSession[$key]);
+            return;
+        }
         unset($_SESSION[$key]);
     }
 
     /** Nouvel identifiant (obligatoire à la connexion : empêche la fixation de session). */
     public static function regenerate(): void
     {
+        if (PHP_SAPI === 'cli') {
+            return;
+        }
         self::start();
         session_regenerate_id(true);
         $_SESSION['_created'] = time();
@@ -129,12 +154,21 @@ final class Session
     public static function flash(string $type, string $message): void
     {
         self::start();
+        if (PHP_SAPI === 'cli') {
+            self::$cliSession['_flash'][] = ['type' => $type, 'message' => $message];
+            return;
+        }
         $_SESSION['_flash'][] = ['type' => $type, 'message' => $message];
     }
 
     /** @return list<array{type: string, message: string}> messages affichés une seule fois */
     public static function consumeFlash(): array
     {
+        if (PHP_SAPI === 'cli') {
+            $flash = (array) (self::$cliSession['_flash'] ?? []);
+            unset(self::$cliSession['_flash']);
+            return $flash;
+        }
         if (session_status() !== PHP_SESSION_ACTIVE && !self::hasCookie()) {
             return [];
         }
@@ -146,6 +180,10 @@ final class Session
 
     public static function destroy(): void
     {
+        if (PHP_SAPI === 'cli') {
+            self::$cliSession = [];
+            return;
+        }
         if (session_status() !== PHP_SESSION_ACTIVE) {
             if (!self::hasCookie()) {
                 return;

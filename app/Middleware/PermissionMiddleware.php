@@ -10,6 +10,10 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Exceptions\ForbiddenException;
 
+/**
+ * Exige une permission spécifique pour accéder à la route.
+ * Déclaration dans le routeur : [PermissionMiddleware::class . ':buses.view']
+ */
 final class PermissionMiddleware implements MiddlewareInterface
 {
     public function __construct(private readonly string $permission)

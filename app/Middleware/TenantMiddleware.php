@@ -11,6 +11,10 @@ use App\Core\Response;
 use App\Core\Tenant;
 use App\Exceptions\ForbiddenException;
 
+/**
+ * Exige un contexte entreprise (Tenant) valide pour la requête.
+ * Bloque les comptes non rattachés ou les entreprises suspendues/fermées.
+ */
 final class TenantMiddleware implements MiddlewareInterface
 {
     public function handle(Request $request, callable $next): Response

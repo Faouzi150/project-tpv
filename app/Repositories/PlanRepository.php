@@ -13,6 +13,9 @@ final class PlanRepository extends PlatformRepository
         return 'plans';
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function findByCode(string $code): ?array
     {
         return Database::selectOne(

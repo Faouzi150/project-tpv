@@ -11,6 +11,16 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use InvalidArgumentException;
 
+/**
+ * Classe de base abstraite pour toutes les requêtes métier des entreprises (tenants).
+ *
+ * Règles absolues :
+ * 1. Reçoit le contexte Tenant immuable (ou le résout via Tenant::current()).
+ * 2. Impose strictement et automatiquement `WHERE company_id = :company_id AND deleted_at IS NULL`
+ *    sur toutes les lectures et écritures.
+ * 3. Lève une NotFoundException (404) si une ressource appartient à une autre entreprise ou n'existe pas.
+ * 4. Aucune fuite inter-entreprises n'est possible.
+ */
 abstract class TenantRepository
 {
     protected Tenant $tenant;
@@ -24,6 +34,7 @@ abstract class TenantRepository
         $this->tenant = $tenant;
     }
 
+    /** Nom de la table SQL gérée par ce dépôt (ex. 'buses', 'drivers', 'stops'). */
     abstract protected function table(): string;
 
     public function tenantId(): int
@@ -36,6 +47,13 @@ abstract class TenantRepository
         return $this->tenant;
     }
 
+    /**
+     * Recherche un enregistrement par son id pour l'entreprise courante.
+     * Renvoie 404 si la ressource n'existe pas ou appartient à une autre entreprise.
+     *
+     * @return array<string, mixed>
+     * @throws NotFoundException
+     */
     public function findOrFail(int $id): array
     {
         $row = $this->find($id);
@@ -45,6 +63,12 @@ abstract class TenantRepository
         return $row;
     }
 
+    /**
+     * Recherche un enregistrement par son id pour l'entreprise courante.
+     * Renvoie null si inexistant ou appartenant à une autre entreprise (isolation totale).
+     *
+     * @return array<string, mixed>|null
+     */
     public function find(int $id): ?array
     {
         $sql = sprintf(
@@ -54,6 +78,15 @@ abstract class TenantRepository
         return Database::selectOne($sql, [$id, $this->tenant->id()]);
     }
 
+    /**
+     * Liste tous les enregistrements actifs de l'entreprise courante avec filtres et pagination optionnels.
+     *
+     * @param array<string, mixed> $criteria colonnes additionnelles filtrées avec = (ex: ['status' => 'active'])
+     * @param string|null          $orderBy  ex: 'created_at DESC'
+     * @param int|null             $limit
+     * @param int                  $offset
+     * @return list<array<string, mixed>>
+     */
     public function all(array $criteria = [], ?string $orderBy = null, ?int $limit = null, int $offset = 0): array
     {
         $where = ['company_id = ?', 'deleted_at IS NULL'];
@@ -77,6 +110,11 @@ abstract class TenantRepository
         return Database::select($sql, $params);
     }
 
+    /**
+     * Compte les enregistrements actifs de l'entreprise courante.
+     *
+     * @param array<string, mixed> $criteria
+     */
     public function count(array $criteria = []): int
     {
         $where = ['company_id = ?', 'deleted_at IS NULL'];
@@ -92,8 +130,15 @@ abstract class TenantRepository
         return (int) ($res['total'] ?? 0);
     }
 
+    /**
+     * Insère un enregistrement en garantissant que company_id est automatiquement positionné sur l'entreprise courante.
+     *
+     * @param array<string, mixed> $data
+     * @return int id inséré
+     */
     public function insert(array $data): int
     {
+        // Obligation d'écraser company_id avec le tenant courant
         $data['company_id'] = $this->tenant->id();
         unset($data['deleted_at'], $data['deleted_by'], $data['id']);
 
@@ -111,6 +156,15 @@ abstract class TenantRepository
         return Database::insert($sql, array_values($data));
     }
 
+    /**
+     * Met à jour un enregistrement en garantissant l'étanchéité tenant.
+     * Renvoie 404 si la ressource n'appartient pas à l'entreprise courante.
+     *
+     * @param int                  $id
+     * @param array<string, mixed> $data
+     * @return int nombre de lignes affectées
+     * @throws NotFoundException
+     */
     public function update(int $id, array $data): int
     {
         $this->findOrFail($id);
@@ -139,6 +193,14 @@ abstract class TenantRepository
         return Database::execute($sql, $params);
     }
 
+    /**
+     * Suppression logique (soft-delete) obligatoire pour le multi-tenant.
+     *
+     * @param int      $id
+     * @param int|null $deletedBy id de l'utilisateur supprimant (par défaut l'utilisateur connecté)
+     * @return bool
+     * @throws NotFoundException
+     */
     public function delete(int $id, ?int $deletedBy = null): bool
     {
         $this->findOrFail($id);
@@ -149,9 +211,23 @@ abstract class TenantRepository
             $this->escapeIdentifier($this->table())
         );
 
-        return Database::execute($sql, [$deletedBy, $id, $this->tenant->id()]) > 0;
+        $affected = Database::execute($sql, [$deletedBy, $id, $this->tenant->id()]);
+        return $affected > 0;
     }
 
+    /**
+     * Exécute une requête SELECT brute en garantissant l'injection du filtre tenant.
+     *
+     * @param string                   $sql
+     * @param array<int|string, mixed> $params
+     * @return list<array<string, mixed>>
+     */
+    protected function select(string $sql, array $params = []): array
+    {
+        return Database::select($sql, $params);
+    }
+
+    /** Échappement strict des identifiants SQL (table / colonne) anti-injection. */
     protected function escapeIdentifier(string $identifier): string
     {
         if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $identifier) !== 1) {

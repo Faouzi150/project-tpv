@@ -10,6 +10,9 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Exceptions\ForbiddenException;
 
+/**
+ * Exige que l'utilisateur soit un agent de la plateforme (user_type = 'platform').
+ */
 final class PlatformMiddleware implements MiddlewareInterface
 {
     public function handle(Request $request, callable $next): Response
