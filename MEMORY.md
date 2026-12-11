@@ -1,0 +1,52 @@
+# MEMORY.md — Projet SaaS Gestion de Flotte de Bus (project-tpv)
+
+## Stack & Environnement
+- **Serveur local :** MAMP sur macOS (DocumentRoot pointé sur `public/`).
+- **PHP :** 8.5.2 (`/Applications/MAMP/bin/php/php8.5.2/bin/php`), architecture MVC maison sans framework lourd (autoload PSR-4).
+- **Base de données :** MySQL 8.0.44 (`utf8mb4_unicode_ci`, fuseau horaire forcé `SET time_zone = '+00:00'` sur chaque connexion PDO).
+
+---
+
+## 1. Base de données (terminée et validée le 2026-12-08)
+**Fichiers** (dossier `database/`, importés dans cet ordre) :
+1. `schema.sql` : 29 tables, 83 clés étrangères, 32 contraintes CHECK.
+2. `triggers.sql` : 8 triggers + 3 procédures (conflits d'affectation, audit en ajout seul).
+3. `seed_reference.sql` : 6 moyens de paiement, 8 rôles (2 plateforme, 6 entreprise), 79 permissions, 173 droits.
+4. `seed_plans.sql` : 3 formules d'abonnement (DZD, `NULL` = illimité) :
+   - `essentiel` : 5 bus, 10 chauffeurs, 2 utilisateurs, 3 600 DZD/mois, 36 000 DZD/an
+   - `pro` : 25 bus, 45 chauffeurs, 6 utilisateurs, 10 800 DZD/mois, 108 000 DZD/an
+   - `entreprise` : illimité, 27 000 DZD/mois, 270 000 DZD/an
+
+**Règles SQL critiques :**
+- Isolation : `company_id` sur toute table métier ; toute FK métier est composite `(company_id, id)`.
+- `users.company_id` NULL = personnel plateforme (`CHECK` avec `user_type`).
+- Suppression logique (`deleted_at`, `deleted_by`) ; email unique sur toute la plateforme (comptes supprimés inclus).
+- `audit_logs` : ajout seul (`UPDATE`/`DELETE` refusés par trigger). `subscription_payments` : jamais supprimé.
+- Conflits d'affectation : triggers en filet de sécurité (codes `51001`-`51032`), mais le service PHP doit appeler dans la même transaction `sp_assert_bus_available(...)` et `sp_assert_driver_available(...)`. Rejouer en cas de deadlock (`1213`).
+
+---
+
+## 2. Squelette MVC & Sécurité (Lots 1 & 2A — validés)
+- **Entrées/Sorties :** `Request` supprime récursivement `company_id`, `deleted_at` et `deleted_by` des entrées. `Response` interdit les redirections externes.
+- **Sessions & Sécurité :** Cookie `TSAAS_SID` (`HttpOnly`, `SameSite=Lax`), expiration 30 min d'inactivité / 8 h max. Protection CSRF (code `403` sous Apache), en-têtes CSP stricts sur toutes les réponses (`SecurityHeaders`), échappement systématique `e()`, `Validator`, `Audit` (`audit_logs`). Route `/demo` supprimée.
+
+---
+
+## 3. Identité & Isolation Multi-Tenant (Lot 2B — validé le 2026-12-11)
+- **Authentification :** `Auth`, `AuthUser`, `Tenant` (contexte entreprise immuable par requête). Mot de passe ≥ 12 caractères (Argon2id/bcrypt), verrouillage 15 min après 5 échecs.
+- **Middlewares :** `AuthMiddleware`, `GuestMiddleware`, `TenantMiddleware`, `PlatformMiddleware`, `PermissionMiddleware`, `RoleMiddleware`.
+- **Dépôts (`app/Repositories/`) :**
+  - `TenantRepository` : classe abstraite imposant `WHERE company_id = :company_id AND deleted_at IS NULL` et levant `NotFoundException` (`404`) sur accès croisé (11/11 tests validés via `database/test_tenant_isolation.php`).
+  - `PlatformRepository`, `BusRepository`, `StopRepository`, `DriverRepository`, `CompanyRepository`, `PlanRepository`.
+- **Routes actives :** `/login`, `POST /logout`, `/dashboard` (espace entreprise), `/admin/dashboard` (espace plateforme).
+- **Comptes de test locaux :**
+  - Super Admin : `superadmin@transport-saas.dz` / `SuperAdmin1234!`
+  - Entreprise 1 (Sétif) : `admin@trans-setif.dz` / `AdminSetif1234!`
+  - Entreprise 2 (Alger) : `admin@alger-trans.dz` / `AdminAlger1234!`
+
+---
+
+## 4. Prochaine étape : Lot 3
+- Inscription publique des entreprises (`GET/POST /inscription`).
+- Validation/activation de l'entreprise et attribution de l'abonnement initial dans `/admin`.
+- Création automatique des catégories financières par défaut (`is_system = 1`) lors de l'activation.

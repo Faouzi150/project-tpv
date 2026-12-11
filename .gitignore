@@ -23,3 +23,9 @@ storage/uploads/*
 .DS_Store
 Thumbs.db
 .vscode/
+.env
+storage/sessions/*
+!storage/sessions/.gitkeep
+storage/logs/*
+!storage/logs/.gitkeep
+.DS_Store
