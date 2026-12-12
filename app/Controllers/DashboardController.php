@@ -9,28 +9,22 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Tenant;
 use App\Core\View;
-use App\Repositories\BusRepository;
 use App\Repositories\StopRepository;
+use App\Repositories\SubscriptionRepository;
 
 final class DashboardController
 {
     public function index(Request $request): Response
     {
-        $user = Auth::user();
+        $user   = Auth::user();
         $tenant = Tenant::current();
-
-        $busRepo = new BusRepository();
-        $stopRepo = new StopRepository();
-
-        $busesCount = $busRepo->count();
-        $stopsCount = $stopRepo->count();
 
         return Response::html(View::render('dashboard/index', [
             'title'      => 'Tableau de bord - ' . ($tenant?->name() ?? ''),
             'user'       => $user,
             'tenant'     => $tenant,
-            'busesCount' => $busesCount,
-            'stopsCount' => $stopsCount,
+            'usage'      => (new SubscriptionRepository())->usage(),
+            'stopsCount' => (new StopRepository())->count(),
         ]));
     }
 }

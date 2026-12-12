@@ -66,3 +66,6 @@
   - Création automatique des 8 catégories financières système (`transaction_categories` avec `is_system = 1`).
   - Traçabilité complète dans `audit_logs` (`action = 'company.activated'`).
 - **Tests unitaires :** `database/test_lot3_onboarding.php` validé avec succès (22/22 assertions réussies).
+## Lot 4 — Validé (Gestion de la Flotte, Équipages & Quotas d'abonnement)
+- **Étape 1 (Repositories & Quotas) :** `SubscriptionRepository` (`current()`, `usage()`, `insertWithinQuota()` avec verrouillage ciblé `FOR UPDATE OF s` sur abonnement ouvert `trial`/`active`/`past_due`), `QuotaExceededException`, `BusRepository` & `DriverRepository` (`excludeId`, `search()` paginé avec échappement `%`, `create()` sous quota). Validé par `database/test_lot4_quotas.php` (21/21).
+- **Étape 2 (Contrôleurs, Routes & Vues CRUD) :** `BusController`, `DriverController`, `DashboardController` enrichi avec jauges de quotas, vues `buses/*`, `drivers/*`, `partials/fleet_nav`, routes protégées par `AuthMiddleware`, `TenantMiddleware`, `CsrfMiddleware` et permissions (`buses.*`, `drivers.*`), suppression avec case de confirmation sans JS inline (CSP stricte), alertes permis expirés/sous 30 jours. Validé par `database/test_lot4_crud.php` (51/51).
