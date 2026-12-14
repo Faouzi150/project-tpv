@@ -29,3 +29,7 @@ storage/sessions/*
 storage/logs/*
 !storage/logs/.gitkeep
 .DS_Store
+
+# Documents envoyés par les entreprises (ne jamais versionner)
+storage/documents/*
+!storage/documents/.gitkeep
