@@ -46,6 +46,8 @@ rm -f app/Controllers/DriverAccountController.php \
   (visible par `company_admin` uniquement).
 - `app/Views/finances/dashboard.php` — raccourci « Utilisateurs comptables » →
   `/utilisateurs?role=accountant` (visible par `company_admin` uniquement).
+- `app/Views/partials/fleet_nav.php` — entrée « Utilisateurs » dans le menu principal de
+  l’espace entreprise (visible par `company_admin` uniquement, sur toutes les pages).
 - `database/test_admin_driver_accounts.php` — réduit à un test de compatibilité de la
   redirection (la couverture fonctionnelle est dans `test_admin_users.php`).
 

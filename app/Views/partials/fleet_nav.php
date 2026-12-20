@@ -22,6 +22,9 @@ if ($user->can('buses.view')) {
 if ($user->can('drivers.view')) {
     $links[] = ['drivers', '/chauffeurs', 'Chauffeurs'];
 }
+if ($user->roleCode() === 'company_admin') {
+    $links[] = ['users', '/utilisateurs', 'Utilisateurs'];
+}
 if ($user->can('maintenance.view')) {
     $links[] = ['maintenance', '/maintenances', 'Maintenance'];
 }

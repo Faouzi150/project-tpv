@@ -476,6 +476,7 @@ try {
     assertHtmlNot($r, 'href="/utilisateurs"', "Comptable : aucun lien Utilisateurs sur /dashboard");
     $r = send($router, 'GET', '/finances');
     assertHtmlNot($r, 'href="/utilisateurs?role=accountant"', "Comptable : aucun raccourci comptables sur /finances");
+    assertHtmlNot($r, 'href="/utilisateurs"', "Comptable : aucune entrée Utilisateurs dans le menu principal");
 
     loginAs($fleet['id']);
     $r = send($router, 'GET', '/utilisateurs');
