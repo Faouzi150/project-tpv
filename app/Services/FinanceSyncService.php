@@ -34,8 +34,10 @@ use DateTimeZone;
  *    resynchronisation ultérieure, qui la restaurerait plutôt que d'en créer une seconde).
  *
  * Auteur (created_by, NOT NULL) : paramètre explicite $actorId, sinon l'utilisateur connecté
- * (Auth::id()). Sans aucun auteur — contexte CLI / import sans acteur — la synchronisation est
- * différée (transaction_id laissé NULL, avertissement journalisé) : les contrôleurs web passent
+ * (Auth::id()) — mais seulement s'il appartient à cette entreprise : en CLI multi-entreprises,
+ * la session peut être celle d'une autre entreprise, auquel cas l'auteur implicite est ignoré.
+ * Sans auteur valide — contexte CLI / import sans acteur — la synchronisation est différée
+ * (transaction_id laissé NULL, avertissement journalisé) : les contrôleurs web passent
  * toujours Auth::id(), et backfill() / database/lot7_setup.php réparent les lignes en attente.
  * Aucune transaction n'est jamais attribuée silencieusement à un autre utilisateur.
  *
@@ -335,10 +337,15 @@ final class FinanceSyncService
     private function resolveActor(?int $actorId): ?int
     {
         if ($actorId !== null && $actorId > 0) {
-            return $actorId;
+            return $actorId;   // explicite : assertTenantUser() tranchera (refus si autre entreprise)
         }
 
-        return Auth::id();
+        // Repli sur la session : retenu uniquement si l'utilisateur connecté appartient bien
+        // à cette entreprise. Sinon (CLI manipulant plusieurs entreprises, import…), aucun
+        // auteur implicite : la synchronisation sera différée plutôt que rejetée en bloc.
+        $authId = Auth::id();
+
+        return ($authId !== null && $this->tenantUserExists($authId)) ? $authId : null;
     }
 
     private function assertTenantUser(int $actorId): void
