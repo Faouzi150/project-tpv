@@ -99,7 +99,7 @@ final class FuelController
 
         $v = $check->validated();
         try {
-            $id = $repo->record($this->data($v, $filledAt, $own));
+            $id = $repo->record($this->data($v, $filledAt, $own), Auth::id());   // auteur de la dépense générée (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->form('create', $old, $this->ruleErrors($e, self::CODE_FIELDS), null, $own, 422);
         }
@@ -134,7 +134,7 @@ final class FuelController
         $data = $this->data($v + ['bus_id' => (int) $row['bus_id']], $filledAt, null);
         unset($data['bus_id']);
         try {
-            $repo->update($id, $data);
+            $repo->update($id, $data, Auth::id());   // resynchronisation de la dépense générée (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->form('edit', $old, $this->ruleErrors($e, self::CODE_FIELDS), $id, null, 422);
         }
