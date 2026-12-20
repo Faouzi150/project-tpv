@@ -220,12 +220,27 @@ try {
     $d3 = addDriver($tA, 'Cherif', 'Yacine', 'USR-D3');
     $dB = addDriver($tB, 'Bensaid', 'Omar', 'USR-DB');
 
+    // Emails uniques par exécution : l'unicité de l'email est globale (suppressions incluses),
+    // un email fixe entrerait en collision avec les exécutions précédentes des tests.
+    $sfx            = (string) random_int(100000, 999999);
+    $emailD3        = "usr.d3.{$sfx}@exemple.dz";
+    $emailKarim     = "karim.haddad.{$sfx}@exemple.dz";
+    $emailSara      = "sara.mansouri.{$sfx}@exemple.dz";
+    $emailNadia     = "nadia.compta.{$sfx}@exemple.dz";
+    $emailValid     = "validation.{$sfx}@exemple.dz";
+    $emailAdminRole = "test-admin-role.{$sfx}@exemple.dz";
+    $emailBogusRole = "test-bogus-role.{$sfx}@exemple.dz";
+    $emailDouble    = "double.lien.{$sfx}@exemple.dz";
+    $emailOmar      = "omar.bensaid.{$sfx}@exemple.dz";
+    $emailXY        = "x.y.{$sfx}@exemple.dz";
+    $emailCsrf      = "csrf.{$sfx}@exemple.dz";
+
     // Compte chauffeur préexistant (créé « à la main », comme avant cette console) sur d3 :
     // sert à l'utilisateur chauffeur des tests de permission et au badge « Lié ».
     $d3User = Database::insert(
         "INSERT INTO users (company_id, user_type, email, password_hash, first_name, last_name, status)
-         VALUES (?, 'company', 'd3@exemple.dz', ?, 'Yacine', 'Cherif', 'active')",
-        [$tA->id(), password_hash('MotDePasse1234!', PASSWORD_DEFAULT)]
+         VALUES (?, 'company', ?, ?, 'Yacine', 'Cherif', 'active')",
+        [$tA->id(), $emailD3, password_hash('MotDePasse1234!', PASSWORD_DEFAULT)]
     );
     Database::execute("INSERT INTO user_roles (user_id, role_id, scope) VALUES (?, ?, 'company')", [$d3User, $roleRow('driver')]);
     Database::execute('UPDATE drivers SET user_id = ? WHERE id = ?', [$d3User, $d3]);
@@ -245,13 +260,13 @@ try {
     assertHtml($r, $admin['email'], "Liste complète : l'admin lui-même est présent");
     assertHtml($r, '(vous)', "Liste complète : mention « (vous) » sur son propre compte");
     assertHtml($r, $compta['email'], "Liste complète : le comptable préexistant est présent");
-    assertHtml($r, 'd3@exemple.dz', "Liste complète : le chauffeur préexistant est présent");
+    assertHtml($r, $emailD3, "Liste complète : le chauffeur préexistant est présent");
     assertHtml($r, 'Actif', "Badge de statut « Actif »");
     assertHtml($r, 'Lié', "Badge « Lié » pour la fiche chauffeur rattachée (d3)");
     assertHtml($r, 'désactivation impossible', "Son propre compte ne propose pas la désactivation");
 
     $r = send($router, 'GET', '/utilisateurs', [], true, ['role' => 'driver']);
-    assertHtml($r, 'd3@exemple.dz', "Filtre chauffeurs : le chauffeur est présent");
+    assertHtml($r, $emailD3, "Filtre chauffeurs : le chauffeur est présent");
     assertHtmlNot($r, $compta['email'], "Filtre chauffeurs : le comptable est absent");
 
     $r = send($router, 'GET', '/utilisateurs', [], true, ['role' => 'accountant']);
@@ -261,7 +276,7 @@ try {
     $r = send($router, 'GET', '/utilisateurs', [], true, ['role' => 'other']);
     assertHtml($r, $admin['email'], "Filtre « autres » : l'admin est présent");
     assertHtmlNot($r, $compta['email'], "Filtre « autres » : le comptable est absent");
-    assertHtmlNot($r, 'd3@exemple.dz', "Filtre « autres » : le chauffeur est absent");
+    assertHtmlNot($r, $emailD3, "Filtre « autres » : le chauffeur est absent");
 
     $r = send($router, 'GET', '/utilisateurs', [], true, ['q' => 'Comptable']);
     assertHtml($r, $compta['email'], "Recherche par nom : le comptable est trouvé");
@@ -279,13 +294,13 @@ try {
 
     loginAs($admin['id']);
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Karim', 'last_name' => 'Haddad', 'email' => 'Karim.Haddad@Exemple.dz',
+        'first_name' => 'Karim', 'last_name' => 'Haddad', 'email' => 'Karim.Haddad.' . $sfx . '@Exemple.dz',
         'role' => 'driver', 'driver_id' => (string) $d1,
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
     assertTest($r['status'] === 302 && ($r['headers']['Location'] ?? null) === '/utilisateurs?role=driver', "Création chauffeur lié : redirection vers la liste filtrée", d($r));
 
-    $user1 = userByEmail('karim.haddad@exemple.dz');
+    $user1 = userByEmail($emailKarim);
     $u1 = (int) ($user1['id'] ?? 0);
     assertTest($u1 > 0 && (int) ($user1['company_id'] ?? 0) === $tA->id() && ($user1['status'] ?? null) === 'active', "Création chauffeur lié : compte de l'entreprise, actif, email normalisé");
     assertTest(roleCodeOf($u1) === 'driver', "Création chauffeur lié : rôle « driver » attribué");
@@ -293,39 +308,39 @@ try {
     assertTest(password_verify($pw, (string) ($user1['password_hash'] ?? '')), "Création chauffeur lié : mot de passe haché vérifiable");
     assertTest(audit('user.account_created', $u1), "Audit user.account_created enregistré");
 
-    $attempt = Auth::attempt('karim.haddad@exemple.dz', $pw);
+    $attempt = Auth::attempt($emailKarim, $pw);
     assertTest(($attempt['success'] ?? false) === true, "Création chauffeur lié : connexion possible avec le nouveau compte");
     loginAs($admin['id']);
 
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Sara', 'last_name' => 'Mansouri', 'email' => 'sara.mansouri@exemple.dz',
+        'first_name' => 'Sara', 'last_name' => 'Mansouri', 'email' => $emailSara,
         'role' => 'driver', 'driver_id' => '',
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
     assertTest($r['status'] === 302, "Création chauffeur sans fiche : redirection", d($r));
-    $user2 = userByEmail('sara.mansouri@exemple.dz');
+    $user2 = userByEmail($emailSara);
     $u2 = (int) ($user2['id'] ?? 0);
     assertTest($u2 > 0 && roleCodeOf($u2) === 'driver', "Création chauffeur sans fiche : compte créé avec rôle driver");
 
     $r = send($router, 'GET', '/utilisateurs', [], true, ['role' => 'driver']);
     assertHtml($r, 'Non lié', "Chauffeur sans fiche : badge « Non lié »");
-    assertHtml($r, 'sara.mansouri@exemple.dz', "Chauffeur sans fiche : email affiché dans la liste filtrée");
+    assertHtml($r, $emailSara, "Chauffeur sans fiche : email affiché dans la liste filtrée");
 
     // ------------------------------------------------------------- [3] Création comptable
     echo "\n[3/10] Création d'un compte comptable...\n";
 
     loginAs($admin['id']);
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Nadia', 'last_name' => 'Comptable2', 'email' => 'nadia.compta@exemple.dz',
+        'first_name' => 'Nadia', 'last_name' => 'Comptable2', 'email' => $emailNadia,
         'role' => 'accountant', 'driver_id' => (string) $d2,
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
     assertTest($r['status'] === 302 && ($r['headers']['Location'] ?? null) === '/utilisateurs?role=accountant', "Création comptable : redirection vers la liste filtrée comptables", d($r));
-    $user3 = userByEmail('nadia.compta@exemple.dz');
+    $user3 = userByEmail($emailNadia);
     $u3 = (int) ($user3['id'] ?? 0);
     assertTest($u3 > 0 && roleCodeOf($u3) === 'accountant', "Création comptable : rôle « accountant » attribué");
     assertTest((row('drivers', $d2)['user_id'] ?? null) === null, "Création comptable : la fiche chauffeur transmise n'est PAS rattachée (rôle non chauffeur)");
-    $attempt3 = Auth::attempt('nadia.compta@exemple.dz', $pw);
+    $attempt3 = Auth::attempt($emailNadia, $pw);
     assertTest(($attempt3['success'] ?? false) === true, "Création comptable : connexion possible");
     loginAs($admin['id']);
 
@@ -334,12 +349,12 @@ try {
 
     loginAs($admin['id']);
     $base = [
-        'first_name' => 'Test', 'last_name' => 'Validation', 'email' => 'validation@exemple.dz',
+        'first_name' => 'Test', 'last_name' => 'Validation', 'email' => $emailValid,
         'role' => 'accountant', 'driver_id' => '',
         'password' => $pw, 'password_confirmation' => $pw,
     ];
 
-    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => 'karim.haddad@exemple.dz']);
+    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => $emailKarim]);
     assertTest($r['status'] === 422, "Doublon email : refusé (422)", d($r));
     assertHtml($r, 'déjà utilisée', "Doublon email : message clair");
 
@@ -359,29 +374,29 @@ try {
     assertTest($r['status'] === 422, "Prénom manquant : refusé (422)", d($r));
     assertHtml($r, 'obligatoire', "Prénom manquant : message explicite");
 
-    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => 'test-admin-role@exemple.dz', 'role' => 'company_admin']);
-    assertTest($r['status'] === 422 && userByEmail('test-admin-role@exemple.dz') === [], "Rôle company_admin interdit à la création : refusé (422), aucun compte créé", d($r));
+    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => $emailAdminRole, 'role' => 'company_admin']);
+    assertTest($r['status'] === 422 && userByEmail($emailAdminRole) === [], "Rôle company_admin interdit à la création : refusé (422), aucun compte créé", d($r));
 
-    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => 'test-bogus-role@exemple.dz', 'role' => 'bogus']);
+    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => $emailBogusRole, 'role' => 'bogus']);
     assertTest($r['status'] === 422, "Rôle inexistant : refusé (422)", d($r));
 
     $r = send($router, 'POST', '/utilisateurs', [...$base, 'role' => 'driver', 'driver_id' => 'abc']);
     assertTest($r['status'] === 422, "Fiche chauffeur non entière : refusée (422)", d($r));
 
-    assertTest(userByEmail('validation@exemple.dz') === [] && (row('drivers', $d2)['user_id'] ?? null) === null, "Aucun compte créé pendant les refus de validation");
+    assertTest(userByEmail($emailValid) === [] && (row('drivers', $d2)['user_id'] ?? null) === null, "Aucun compte créé pendant les refus de validation");
 
     // ------------------------------------------------------------- [5] Double rattachement interdit
     echo "\n[5/10] Double rattachement d'une fiche chauffeur interdit...\n";
 
     loginAs($admin['id']);
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Autre', 'last_name' => 'Chauffeur', 'email' => 'double.lien@exemple.dz',
+        'first_name' => 'Autre', 'last_name' => 'Chauffeur', 'email' => $emailDouble,
         'role' => 'driver', 'driver_id' => (string) $d1,
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
     assertTest($r['status'] === 422, "Fiche déjà rattachée (envoi forcé) : refusée (422)", d($r));
     assertHtml($r, 'déjà rattachée', "Fiche déjà rattachée : message explicite");
-    assertTest(userByEmail('double.lien@exemple.dz') === [], "Double rattachement : aucun second compte créé");
+    assertTest(userByEmail($emailDouble) === [], "Double rattachement : aucun second compte créé");
     assertTest((int) (row('drivers', $d1)['user_id'] ?? 0) === $u1, "Double rattachement : la fiche reste rattachée au premier compte");
 
     // ------------------------------------------------------------- [6] Réinitialisation du mot de passe
@@ -403,9 +418,9 @@ try {
     assertTest($r['status'] === 302, "Reset confirmé : redirection", d($r));
     assertTest(password_verify('NouveauMotDePasse99!', (string) (row('users', $u2)['password_hash'] ?? '')), "Reset confirmé : nouveau hash en base");
     assertTest(audit('user.password_reset', $u2), "Audit user.password_reset enregistré");
-    $attemptNew = Auth::attempt('sara.mansouri@exemple.dz', 'NouveauMotDePasse99!');
+    $attemptNew = Auth::attempt($emailSara, 'NouveauMotDePasse99!');
     assertTest(($attemptNew['success'] ?? false) === true, "Reset : connexion possible avec le nouveau mot de passe");
-    $attemptOld = Auth::attempt('sara.mansouri@exemple.dz', $pw);
+    $attemptOld = Auth::attempt($emailSara, $pw);
     assertTest(($attemptOld['success'] ?? false) === false, "Reset : l'ancien mot de passe est refusé");
     loginAs($admin['id']);
 
@@ -417,7 +432,7 @@ try {
     assertTest($r['status'] === 302 && ($r['headers']['Location'] ?? null) === '/utilisateurs?role=driver', "Désactivation : redirection vers la liste filtrée", d($r));
     assertTest((row('users', $u1)['status'] ?? null) === 'disabled', "Désactivation : users.status = disabled");
     assertTest(audit('user.account_toggled', $u1), "Audit user.account_toggled enregistré");
-    $attemptDisabled = Auth::attempt('karim.haddad@exemple.dz', $pw);
+    $attemptDisabled = Auth::attempt($emailKarim, $pw);
     assertTest(($attemptDisabled['success'] ?? false) === false, "Désactivation : la connexion est refusée");
     loginAs($admin['id']);
 
@@ -428,7 +443,7 @@ try {
 
     $r = send($router, 'POST', "/utilisateurs/{$u1}/statut", ['status' => 'active']);
     assertTest($r['status'] === 302 && (row('users', $u1)['status'] ?? null) === 'active', "Réactivation : users.status = active");
-    $attemptBack = Auth::attempt('karim.haddad@exemple.dz', $pw);
+    $attemptBack = Auth::attempt($emailKarim, $pw);
     assertTest(($attemptBack['success'] ?? false) === true, "Réactivation : la connexion redevient possible");
     loginAs($admin['id']);
 
@@ -447,7 +462,7 @@ try {
     $r = send($router, 'GET', '/utilisateurs');
     assertTest($r['error'] === 'ForbiddenException', "Chauffeur : page refusée (403)", d($r));
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'X', 'last_name' => 'Y', 'email' => 'x.y@exemple.dz', 'role' => 'driver',
+        'first_name' => 'X', 'last_name' => 'Y', 'email' => $emailXY, 'role' => 'driver',
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
     assertTest($r['error'] === 'ForbiddenException', "Chauffeur : création refusée (403)", d($r));
@@ -481,7 +496,7 @@ try {
     $r = send($router, 'POST', "/utilisateurs/{$adminB['id']}/statut", ['status' => 'disabled']);
     assertTest($r['error'] === 'NotFoundException', "Désactivation d'un compte de B : 404", d($r));
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Omar', 'last_name' => 'Bensaid', 'email' => 'omar.bensaid@exemple.dz',
+        'first_name' => 'Omar', 'last_name' => 'Bensaid', 'email' => $emailOmar,
         'role' => 'driver', 'driver_id' => (string) $dB,
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
@@ -490,7 +505,7 @@ try {
 
     loginAs($adminB['id']);
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'Copie', 'last_name' => 'Email', 'email' => 'karim.haddad@exemple.dz',
+        'first_name' => 'Copie', 'last_name' => 'Email', 'email' => $emailKarim,
         'role' => 'accountant',
         'password' => $pw, 'password_confirmation' => $pw,
     ]);
@@ -500,7 +515,7 @@ try {
     $r = send($router, 'GET', '/utilisateurs');
     assertTest($r['status'] === 200, "Admin de B : sa propre console est accessible", d($r));
     assertHtml($r, $adminB['email'], "Admin de B : son propre compte est listé");
-    assertHtmlNot($r, 'karim.haddad@exemple.dz', "Admin de B : aucun compte de A n'est divulgué");
+    assertHtmlNot($r, $emailKarim, "Admin de B : aucun compte de A n'est divulgué");
     assertHtmlNot($r, $admin['email'], "Admin de B : l'admin de A n'est pas divulgué");
 
     // ------------------------------------------------------------- [10] CSRF + compatibilité ancienne URL
@@ -508,7 +523,7 @@ try {
 
     loginAs($admin['id']);
     $r = send($router, 'POST', '/utilisateurs', [
-        'first_name' => 'X', 'last_name' => 'Y', 'email' => 'csrf@exemple.dz', 'role' => 'driver',
+        'first_name' => 'X', 'last_name' => 'Y', 'email' => $emailCsrf, 'role' => 'driver',
         'password' => $pw, 'password_confirmation' => $pw,
     ], false);
     assertTest($r['error'] === 'HttpException', "POST sans jeton CSRF : refusé", d($r));
