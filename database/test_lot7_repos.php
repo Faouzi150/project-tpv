@@ -533,11 +533,11 @@ try {
     assertTest(
         isset($byBus['L7-K01'])
         && feq($k1['income'], 100000) && feq($k1['fuel'], 2030) && feq($k1['maintenance'], 5000)
-        && feq($k1['other_expense'], 2000) && feq($k1['expenses'], 10030) && feq($k1['net'], 89970),
-        "byBus K01 : recettes 100 000, carburant 2 030, maintenance 5 000, autres 2 000, net 89 970",
+        && feq($k1['other_expense'], 2000) && feq($k1['expenses'], 9030) && feq($k1['net'], 90970),
+        "byBus K01 : recettes 100 000, carburant 2 030, maintenance 5 000, autres 2 000, net 90 970",
         json_encode($k1)
     );
-    assertTest($k1['margin_pct'] !== null && feq($k1['margin_pct'], 89.97) && $k1['km'] === 500 && feq($k1['l_per_100km'], 8.0) && feq($k1['cost_per_km'], 20.06) && $k1['fuel_fills'] === 2, "byBus K01 : marge 89,97 %, 500 km, 8,00 L/100 km, 20,06 DZD/km");
+    assertTest($k1['margin_pct'] !== null && feq($k1['margin_pct'], 90.97) && $k1['km'] === 500 && feq($k1['l_per_100km'], 8.0) && feq($k1['cost_per_km'], 18.06) && $k1['fuel_fills'] === 2, "byBus K01 : marge 90,97 %, 500 km, 8,00 L/100 km, 18,06 DZD/km");
     $k2 = $byBus['L7-K02'] ?? null;
     assertTest($k2 !== null && feq($k2['income'], 0) && feq($k2['expenses'], 0) && feq($k2['net'], 0), "byBus K02 (aucune activité) : zéros");
     assertTest($k2 !== null && $k2['margin_pct'] === null && $k2['km'] === null && $k2['l_per_100km'] === null && $k2['cost_per_km'] === null, "byBus K02 : marge, conso et coût/km indéfinis (null, pas de division par zéro)");
