@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Core\Tenant;
 use App\Core\View;
 use App\Repositories\DepartureRepository;
+use App\Repositories\FinanceRepository;
 use App\Repositories\IncidentRepository;
 use App\Repositories\MaintenanceRepository;
 use App\Repositories\RouteRepository;
@@ -18,6 +19,7 @@ use App\Repositories\ServiceRepository;
 use App\Repositories\StopRepository;
 use App\Repositories\SubscriptionRepository;
 use App\Services\FleetAlertService;
+use DateTimeImmutable;
 
 final class DashboardController
 {
@@ -72,13 +74,22 @@ final class DashboardController
             }
         }
 
+        // finances : aperçu du mois en cours (même source FinanceRepository que /finances),
+        // uniquement pour les utilisateurs autorisés (finances.view, stats.view_all/finance)
+        $finances = null;
+        if ($this->canAny(['finances.view', 'stats.view_all', 'stats.view_finance'])) {
+            $from     = (new DateTimeImmutable($this->today()))->modify('first day of this month')->format('Y-m-d');
+            $finances = (new FinanceRepository())->overview($from, $this->today());
+        }
+
         return Response::html(View::render('dashboard/index', [
-            'title'  => 'Tableau de bord - ' . ($tenant?->name() ?? ''),
-            'user'   => $user,
-            'tenant' => $tenant,
-            'usage'  => (new SubscriptionRepository())->usage(),
-            'ops'    => $ops,
-            'fleet'  => $fleet,
+            'title'    => 'Tableau de bord - ' . ($tenant?->name() ?? ''),
+            'user'     => $user,
+            'tenant'   => $tenant,
+            'usage'    => (new SubscriptionRepository())->usage(),
+            'ops'      => $ops,
+            'fleet'    => $fleet,
+            'finances' => $finances,
         ]));
     }
 

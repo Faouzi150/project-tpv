@@ -14,6 +14,7 @@ use App\Controllers\ServiceController;
 use App\Controllers\StopController;
 use App\Controllers\AlertController;
 use App\Controllers\DocumentController;
+use App\Controllers\FinanceController;
 use App\Controllers\FuelController;
 use App\Controllers\IncidentController;
 use App\Controllers\InspectionController;
@@ -188,5 +189,23 @@ return static function (Router $router): void {
 
         // Alertes du parc (vidange 5 000 km, assurances, contrôles techniques, permis)
         $r->get('/alertes', [AlertController::class, 'index'], $any('maintenance.view', 'compliance.view', 'stats.view_fleet', 'stats.view_all'));
+
+        // Finances (Lot 7, Partie 2) : tableau de bord et KPIs en DZD, transactions manuelles,
+        // catégories et exports CSV (même source FinanceRepository que les écrans).
+        // Tableau de bord + exports : finances.view, stats.view_all ou stats.view_finance.
+        $r->get('/finances', [FinanceController::class, 'dashboard'], $any('finances.view', 'stats.view_all', 'stats.view_finance'));
+        $r->get('/finances/export-bus.csv', [FinanceController::class, 'exportBus'], $any('finances.view', 'stats.view_all', 'stats.view_finance'));
+        $r->get('/finances/export-lignes.csv', [FinanceController::class, 'exportRoutes'], $any('finances.view', 'stats.view_all', 'stats.view_finance'));
+        $r->get('/finances/transactions', [FinanceController::class, 'transactions'], $can('finances.view'));
+        $r->get('/finances/transactions/nouvelle', [FinanceController::class, 'createTransaction'], $can('finances.create'));
+        $r->post('/finances/transactions', [FinanceController::class, 'storeTransaction'], $can('finances.create'));
+        $r->get('/finances/transactions/{id:int}/modifier', [FinanceController::class, 'editTransaction'], $can('finances.edit'));
+        $r->put('/finances/transactions/{id:int}', [FinanceController::class, 'updateTransaction'], $can('finances.edit'));
+        $r->delete('/finances/transactions/{id:int}', [FinanceController::class, 'destroyTransaction'], $can('finances.delete'));
+        $r->get('/finances/categories', [FinanceController::class, 'categories'], $can('finances.view'));
+        $r->post('/finances/categories', [FinanceController::class, 'storeCategory'], $can('finances.create'));
+        $r->get('/finances/categories/{id:int}/modifier', [FinanceController::class, 'editCategory'], $can('finances.edit'));
+        $r->put('/finances/categories/{id:int}', [FinanceController::class, 'updateCategory'], $can('finances.edit'));
+        $r->delete('/finances/categories/{id:int}', [FinanceController::class, 'destroyCategory'], $can('finances.delete'));
     });
 };
