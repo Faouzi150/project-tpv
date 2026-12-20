@@ -59,6 +59,7 @@ foreach ($byCategory as $c) {
     <?php if ($can['view']): ?>| <a href="/finances/transactions">Transactions</a><?php endif; ?>
     <?php if ($can['view']): ?>| <a href="/finances/categories">Catégories</a><?php endif; ?>
     <?php if ($can['create']): ?>| <a href="/finances/transactions/nouvelle">Nouvelle transaction</a><?php endif; ?>
+    <?php if ($user->roleCode() === 'company_admin'): ?>| <a href="/utilisateurs?role=accountant">Utilisateurs comptables</a><?php endif; ?>
 </p>
 
 <form method="get" action="/finances">
