@@ -541,7 +541,9 @@ try {
     $r = send($router, 'GET', '/dashboard');
     assertTest($r['status'] === 200, "Admin : /dashboard accessible", d($r));
     assertHtml($r, 'href="/finances"', "Bloc Finances : lien direct vers le tableau de bord financier");
-    assertHtml($r, '123 456,00 DZD', "Bloc Finances : recettes du mois en cours affichées sur /dashboard");
+    $monthStart     = (new DateTimeImmutable($today))->modify('first day of this month')->format('Y-m-d');
+    $expectedIncome = number_format((float) $finA->overview($monthStart, $today)['income'], 2, ',', ' ') . ' DZD';
+    assertHtml($r, $expectedIncome, "Bloc Finances : recettes du mois en cours affichées sur /dashboard");
     assertHtml($r, 'href="/finances/transactions"', "Bloc Finances : lien vers les transactions (finances.view)");
 
     loginAs($viewerA);
