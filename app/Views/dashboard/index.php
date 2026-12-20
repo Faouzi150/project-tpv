@@ -145,6 +145,9 @@ $alertLine = static fn (array $c): string => $c['total'] === 0
         <?php if ($user->can('documents.view')): ?>
             <li><a href="/documents">Documents</a></li>
         <?php endif; ?>
+        <?php if ($user->roleCode() === 'company_admin'): ?>
+            <li><a href="/chauffeurs/comptes">Comptes chauffeurs</a></li>
+        <?php endif; ?>
         <?php if ($user->can('finances.view') || $user->can('stats.view_all') || $user->can('stats.view_finance')): ?>
             <li><a href="/finances">Finances</a></li>
         <?php endif; ?>

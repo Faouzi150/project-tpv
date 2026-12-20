@@ -454,6 +454,19 @@ legend {
     accent-color: var(--danger);
 }
 
+details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--accent);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+}
+
+details form {
+    margin-top: var(--space-2);
+}
+
 /* ------------------------------------------------------------------ états vides et divers */
 
 .empty {
