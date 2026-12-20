@@ -24,7 +24,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/chauffeurs?' . htt
 </p>
 
 <?php if ($user->roleCode() === 'company_admin'): ?>
-    <p><a href="/chauffeurs/comptes">Comptes chauffeurs (accès à l’application)</a></p>
+    <p><a href="/utilisateurs?role=driver">Comptes chauffeurs (espace Utilisateurs &amp; Comptes)</a></p>
 <?php endif; ?>
 
 <?php if ($can['create']): ?>
