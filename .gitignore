@@ -33,3 +33,4 @@ storage/logs/*
 # Documents envoyés par les entreprises (ne jamais versionner)
 storage/documents/*
 !storage/documents/.gitkeep
+*.bak-*
