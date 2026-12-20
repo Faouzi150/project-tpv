@@ -52,19 +52,19 @@ $pageUrl = static function (int $page) use ($filters): string {
     </p>
 </form>
 
-<table border="1">
+<div class="table-wrap"><table border="1">
     <thead><tr><th>Nom</th><th>Type</th><th>Origine</th><th>Transactions</th><th>Actions</th></tr></thead>
     <tbody>
     <?php if ($result['items'] === []): ?>
-        <tr><td colspan="5">Aucune catégorie pour ces critères.</td></tr>
+        <tr><td colspan="5" class="empty">Aucune catégorie pour ces critères.</td></tr>
     <?php endif; ?>
     <?php foreach ($result['items'] as $c): ?>
         <?php $isSystem = (int) $c['is_system'] === 1; ?>
         <tr>
             <td><?= e($c['name']) ?></td>
-            <td>[<?= $c['type'] === 'income' ? 'Recette' : 'Dépense' ?>]</td>
-            <td><?= $isSystem ? '[Système]' : 'Libre' ?></td>
-            <td><?= e((int) ($counts[(int) $c['id']] ?? 0)) ?></td>
+            <td><span class="badge <?= $c['type'] === 'income' ? 'badge-success' : 'badge-danger' ?>"><?= $c['type'] === 'income' ? 'Recette' : 'Dépense' ?></span></td>
+            <td><?= $isSystem ? '<span class="badge badge-system">Système</span>' : 'Libre' ?></td>
+            <td class="num"><?= e((int) ($counts[(int) $c['id']] ?? 0)) ?></td>
             <td>
                 <?php if ($isSystem): ?>
                     <small>Catégorie système : non modifiable</small>
@@ -74,7 +74,7 @@ $pageUrl = static function (int $page) use ($filters): string {
                         <form method="post" action="/finances/categories/<?= e((int) $c['id']) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="_method" value="DELETE">
-                            <label><input type="checkbox" name="confirm" value="1" required> Confirmer</label>
+                            <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Confirmer</label>
                             <button type="submit">Supprimer</button>
                         </form>
                     <?php endif; ?>
@@ -83,7 +83,7 @@ $pageUrl = static function (int $page) use ($filters): string {
         </tr>
     <?php endforeach; ?>
     </tbody>
-</table>
+</table></div>
 
 <p>
     Page <?= e((int) $result['page']) ?> sur <?= e((int) $result['pages']) ?> — <?= e((int) $result['total']) ?> catégorie(s)

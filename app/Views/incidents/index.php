@@ -71,27 +71,31 @@ $hasFilter = implode('', $filters) !== '';
 </form>
 
 <?php if ($result['items'] === []): ?>
-    <p><em>Aucun incident<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré' ?>.</em></p>
+    <p class="empty"><em>Aucun incident<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> incident(s).</p>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead>
             <tr><th>Date</th><th>Type</th><th>Gravité</th><th>Bus</th><th>Chauffeur</th><th>Statut</th><th>Actions</th></tr>
         </thead>
         <tbody>
             <?php foreach ($result['items'] as $i): ?>
+                <?php $sevClass = match ($i['severity']) { 'critical' => 'badge-critical', 'major' => 'badge-warning', default => 'badge-info' }; ?>
+                <?php $stClass = match ($i['status']) { 'in_progress' => 'badge-info', 'resolved' => 'badge-success', 'closed' => 'badge-neutral', default => 'badge-warning' }; ?>
                 <tr>
                     <td><?= e($i['when_local']) ?></td>
                     <td><?= e($typeLabels[$i['type']] ?? $i['type']) ?></td>
-                    <td><strong><?= e($severityLabels[$i['severity']] ?? $i['severity']) ?></strong></td>
+                    <td><span class="badge <?= $sevClass ?>"><strong><?= e($severityLabels[$i['severity']] ?? $i['severity']) ?></strong></span></td>
                     <td><?= e($i['plate_number']) ?></td>
                     <td><?= e($i['driver_name']) ?></td>
-                    <td><?= e($statusLabels[$i['status']] ?? $i['status']) ?></td>
+                    <td><span class="badge <?= $stClass ?>"><?= e($statusLabels[$i['status']] ?? $i['status']) ?></span></td>
                     <td><a href="/incidents/<?= e($i['id']) ?>">Ouvrir</a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

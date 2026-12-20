@@ -84,18 +84,18 @@ $sel = static fn (string $name, string $value): string => ($filters[$name] ?? ''
     <p><a href="/finances/transactions/nouvelle">Nouvelle transaction</a></p>
 <?php endif; ?>
 
-<table border="1">
+<div class="table-wrap"><table border="1">
     <thead>
         <tr><th>Date</th><th>Catégorie</th><th>Description / référence</th><th>Bus</th><th>Ligne</th><th>Paiement</th><th>Montant</th><th>Origine</th><th>Actions</th></tr>
     </thead>
     <tbody>
     <?php if ($result['items'] === []): ?>
-        <tr><td colspan="9">Aucune transaction pour ces critères.</td></tr>
+        <tr><td colspan="9" class="empty">Aucune transaction pour ces critères.</td></tr>
     <?php endif; ?>
     <?php foreach ($result['items'] as $t): ?>
         <tr>
             <td><?= e($fmtDate($t['transaction_date'])) ?></td>
-            <td><?= e($t['category_name']) ?> [<?= $t['type'] === 'income' ? 'Recette' : 'Dépense' ?>]</td>
+            <td><?= e($t['category_name']) ?> <span class="badge <?= $t['type'] === 'income' ? 'badge-success' : 'badge-danger' ?>"><?= $t['type'] === 'income' ? 'Recette' : 'Dépense' ?></span></td>
             <td>
                 <?= e($t['description'] ?? '') ?>
                 <?php if (!empty($t['reference'])): ?><br><small>Réf. <?= e($t['reference']) ?></small><?php endif; ?>
@@ -103,11 +103,11 @@ $sel = static fn (string $name, string $value): string => ($filters[$name] ?? ''
             <td><?= e($t['plate_number'] ?? '—') ?></td>
             <td><?= $t['route_code'] !== null ? e($t['route_code']) . ' — ' . e($t['route_name']) : '—' ?></td>
             <td><?= e($t['payment_name']) ?></td>
-            <td><?= ($t['type'] === 'income' ? '+' : '-') . e(FinanceRepository::formatDzd((float) $t['amount'])) ?></td>
+            <td class="num"><?= ($t['type'] === 'income' ? '+' : '-') . e(FinanceRepository::formatDzd((float) $t['amount'])) ?></td>
             <td>
-                <?php if ($t['auto_source'] === 'fuel'): ?>[Auto — plein]
-                <?php elseif ($t['auto_source'] === 'maintenance'): ?>[Auto — maintenance]
-                <?php else: ?>Manuelle<?php endif; ?>
+                <?php if ($t['auto_source'] === 'fuel'): ?><span class="badge badge-auto">Auto — plein</span>
+                <?php elseif ($t['auto_source'] === 'maintenance'): ?><span class="badge badge-auto">Auto — maintenance</span>
+                <?php else: ?><span class="badge badge-neutral">Manuelle</span><?php endif; ?>
             </td>
             <td>
                 <?php if ($t['auto_source'] === null): ?>
@@ -116,7 +116,7 @@ $sel = static fn (string $name, string $value): string => ($filters[$name] ?? ''
                         <form method="post" action="/finances/transactions/<?= e((int) $t['id']) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="_method" value="DELETE">
-                            <label><input type="checkbox" name="confirm" value="1" required> Confirmer</label>
+                            <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Confirmer</label>
                             <button type="submit">Supprimer</button>
                         </form>
                     <?php endif; ?>
@@ -127,7 +127,7 @@ $sel = static fn (string $name, string $value): string => ($filters[$name] ?? ''
         </tr>
     <?php endforeach; ?>
     </tbody>
-</table>
+</table></div>
 
 <p>
     Page <?= e((int) $result['page']) ?> sur <?= e((int) $result['pages']) ?> — <?= e((int) $result['total']) ?> transaction(s)

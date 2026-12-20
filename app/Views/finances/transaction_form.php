@@ -47,7 +47,7 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
         </label><?= $err('category_id') ?>
     </p>
     <p><label>Montant (DZD) *
-        <input type="number" name="amount" required min="0.01" step="0.01" value="<?= e($val('amount')) ?>"></label><?= $err('amount') ?></p>
+        <input type="number" name="amount" required min="0.01" step="0.01" inputmode="decimal" value="<?= e($val('amount')) ?>"></label><?= $err('amount') ?></p>
     <p><label>Date de la transaction *
         <input type="date" name="transaction_date" required value="<?= e($val('transaction_date')) ?>"></label><?= $err('transaction_date') ?></p>
     <p>
@@ -105,7 +105,7 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
     <form method="post" action="/finances/transactions/<?= e((int) $id) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="_method" value="DELETE">
-        <label><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de cette transaction</label>
+        <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de cette transaction</label>
         <button type="submit">Supprimer</button>
     </form>
 <?php endif; ?>

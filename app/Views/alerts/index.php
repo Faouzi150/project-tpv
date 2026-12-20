@@ -25,12 +25,14 @@ $action = static function (array $a) use ($can): string {
 $table = static function (array $alerts) use ($kindLabels, $severityLabels, $action): string {
     ob_start();
     ?>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead><tr><th>Gravité</th><th>Type</th><th>Concerné</th><th>Détail</th><th>Action</th></tr></thead>
         <tbody>
             <?php foreach ($alerts as $a): ?>
+                <?php $sevClass = match ($a['severity']) { 'critical' => 'badge-critical', 'warning' => 'badge-warning', default => 'badge-info' }; ?>
                 <tr>
-                    <td><strong><?= e($severityLabels[$a['severity']] ?? $a['severity']) ?></strong></td>
+                    <td><span class="badge <?= $sevClass ?>"><strong><?= e($severityLabels[$a['severity']] ?? $a['severity']) ?></strong></span></td>
                     <td><?= e($kindLabels[$a['kind']] ?? $a['kind']) ?></td>
                     <td><?= e($a['label']) ?></td>
                     <td><?= e($a['message']) ?></td>
@@ -39,6 +41,7 @@ $table = static function (array $alerts) use ($kindLabels, $severityLabels, $act
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <?php
     return (string) ob_get_clean();
 };
@@ -48,9 +51,9 @@ $table = static function (array $alerts) use ($kindLabels, $severityLabels, $act
 <h1>Alertes du parc</h1>
 
 <p>
-    <strong><?= e($counts['critical']) ?></strong> critique(s),
-    <strong><?= e($counts['warning']) ?></strong> à surveiller,
-    <strong><?= e($counts['info']) ?></strong> information(s).
+    <span class="badge badge-critical"><strong><?= e($counts['critical']) ?></strong></span> critique(s),
+    <span class="badge badge-warning"><strong><?= e($counts['warning']) ?></strong></span> à surveiller,
+    <span class="badge badge-info"><strong><?= e($counts['info']) ?></strong></span> information(s).
 </p>
 
 <form method="get" action="/alertes">
@@ -70,10 +73,10 @@ $table = static function (array $alerts) use ($kindLabels, $severityLabels, $act
     <h2>Vidange (tous les <?= e(number_format($intervalKm, 0, ',', ' ')) ?> km)</h2>
     <p>L'échéance se calcule depuis le kilométrage de la dernière maintenance préventive terminée de chaque bus. Le compteur du bus avance à chaque plein
        et à chaque maintenance terminée.</p>
-    <?php if ($maintenance === []): ?><p><em>Aucune alerte de vidange.</em></p><?php else: ?><?= $table($maintenance) ?><?php endif; ?>
+    <?php if ($maintenance === []): ?><p class="empty"><em>Aucune alerte de vidange.</em></p><?php else: ?><?= $table($maintenance) ?><?php endif; ?>
 <?php endif; ?>
 
 <?php if ($canCompliance): ?>
     <h2>Assurances, contrôles techniques et permis (échéances à <?= e($warningDays) ?> jours)</h2>
-    <?php if ($compliance === []): ?><p><em>Aucune alerte de conformité.</em></p><?php else: ?><?= $table($compliance) ?><?php endif; ?>
+    <?php if ($compliance === []): ?><p class="empty"><em>Aucune alerte de conformité.</em></p><?php else: ?><?= $table($compliance) ?><?php endif; ?>
 <?php endif; ?>

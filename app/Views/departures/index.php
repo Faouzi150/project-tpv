@@ -49,27 +49,30 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
 </form>
 
 <?php if ($result['items'] === []): ?>
-    <p><em>Aucun départ ne correspond à ces critères.</em></p>
+    <p class="empty"><em>Aucun départ ne correspond à ces critères.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> départ(s).</p>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead>
             <tr><th>Date</th><th>Horaire</th><th>Ligne</th><th>Bus</th><th>Chauffeur principal</th><th>Statut</th><th>Actions</th></tr>
         </thead>
         <tbody>
             <?php foreach ($result['items'] as $d): ?>
+                <?php $stClass = match ($d['status']) { 'in_progress' => 'badge-warning', 'completed' => 'badge-success', 'cancelled' => 'badge-danger', 'assigned' => 'badge-info', default => 'badge-neutral' }; ?>
                 <tr>
                     <td><?= e($d['day_label']) ?></td>
                     <td><strong><?= e($d['start_local']) ?></strong> → <?= e($d['end_local']) ?></td>
                     <td><?= e($d['route_code']) ?> — <?= e($d['route_name']) ?></td>
                     <td><?= $d['plate_number'] !== null ? e($d['plate_number']) : '<em>non affecté</em>' ?></td>
                     <td><?= $d['primary_driver_name'] !== null ? e($d['primary_driver_name']) : '<em>—</em>' ?></td>
-                    <td><?= e($statusLabels[$d['status']] ?? $d['status']) ?></td>
+                    <td><span class="badge <?= $stClass ?>"><?= e($statusLabels[$d['status']] ?? $d['status']) ?></span></td>
                     <td><a href="/departs/<?= e($d['id']) ?>">Ouvrir</a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination">

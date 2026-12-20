@@ -66,9 +66,9 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
     <p><label>Fournisseur / garage
         <input type="text" name="supplier" maxlength="150" value="<?= e($val('supplier')) ?>"></label><?= $err('supplier') ?></p>
     <p><label>Coût (DZD)
-        <input type="number" name="cost" min="0" step="0.01" value="<?= e($val('cost')) ?>"></label><?= $err('cost') ?></p>
+        <input type="number" name="cost" min="0" step="0.01" inputmode="decimal" value="<?= e($val('cost')) ?>"></label><?= $err('cost') ?></p>
     <p><label>Kilométrage du bus (obligatoire pour une préventive terminée)
-        <input type="number" name="mileage_km" min="0" step="1" value="<?= e($val('mileage_km')) ?>"></label><?= $err('mileage_km') ?></p>
+        <input type="number" name="mileage_km" min="0" step="1" inputmode="numeric" value="<?= e($val('mileage_km')) ?>"></label><?= $err('mileage_km') ?></p>
 
     <button type="submit"><?= $mode === 'create' ? 'Enregistrer' : 'Enregistrer les modifications' ?></button>
     <a href="<?= $mode === 'create' ? '/maintenances' : '/maintenances/' . e((int) $id) ?>">Annuler</a>
