@@ -212,7 +212,8 @@ try {
     $admin = makeUser($tA->id(), $roleRow('company_admin'), 'admin', 'Admin', 'Administrateur');
     $compta = makeUser($tA->id(), $roleRow('accountant'), 'compta', 'Compta', 'Comptable');
     $fleet = makeUser($tA->id(), $roleRow('fleet_manager'), 'fleet', 'Fleet', 'Gestionnaire');
-    $viewer = makeUser($tA->id(), makeRole('viewer', ['finances.view']), 'viewer', 'Viewer', 'Observateur');
+    $viewerRoleId = makeRole('viewer', ['finances.view']);   // rôle sur mesure (hors liste métier seedée)
+    $viewer = makeUser($tA->id(), $viewerRoleId, 'viewer', 'Viewer', 'Observateur');
     $adminB = makeUser($tB->id(), $roleRow('company_admin'), 'adminb', 'AdminB', 'AdministrateurB');
 
     $d1 = addDriver($tA, 'Haddad', 'Karim', 'USR-D1');
@@ -264,6 +265,7 @@ try {
     assertHtml($r, 'Actif', "Badge de statut « Actif »");
     assertHtml($r, 'Lié', "Badge « Lié » pour la fiche chauffeur rattachée (d3)");
     assertHtml($r, 'désactivation impossible', "Son propre compte ne propose pas la désactivation");
+    assertHtmlNot($r, '<option value="usr_viewer', "Sélecteur de création : le rôle sur mesure de test n'est pas proposé");
 
     $r = send($router, 'GET', '/utilisateurs', [], true, ['role' => 'driver']);
     assertHtml($r, $emailD3, "Filtre chauffeurs : le chauffeur est présent");
@@ -288,6 +290,8 @@ try {
     assertHtml($r, 'href="/utilisateurs?role=driver"', "Chauffeurs : raccourci vers la console filtrée chauffeurs");
     $r = send($router, 'GET', '/finances');
     assertHtml($r, 'href="/utilisateurs?role=accountant"', "Finances : raccourci vers la console filtrée comptables");
+    $r = send($router, 'GET', '/bus');
+    assertHtml($r, 'href="/utilisateurs"', "Menu principal : entrée Utilisateurs présente (admin)");
 
     // ------------------------------------------------------------- [2] Création chauffeur (avec et sans fiche)
     echo "\n[2/10] Création de comptes chauffeurs (liaison fiche, transaction unique)...\n";

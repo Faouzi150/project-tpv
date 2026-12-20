@@ -96,22 +96,24 @@ final class UserAccountService
     }
 
     /**
-     * Rôles attribuables depuis la console : tous les rôles d'entreprise seedés
-     * (driver, accountant, fleet_manager, manager, dispatcher…), sauf `company_admin`
-     * (on ne crée pas un second administrateur depuis cet écran).
+     * Rôles attribuables depuis la console : la liste blanche des rôles métier seedés
+     * (driver, accountant, fleet_manager, manager, dispatcher), dans cet ordre —
+     * `company_admin` exclu (on ne crée pas un second administrateur depuis cet écran).
      *
      * @return list<array<string, string>> code, name
      */
     public function creatableRoles(): array
     {
+        $placeholders = implode(',', array_fill(0, count(self::CREATABLE_ROLES), '?'));
+
         return Database::select(
             "SELECT code, name FROM roles
-              WHERE scope = 'company' AND code <> ?
+              WHERE scope = 'company' AND code IN ({$placeholders})
               ORDER BY CASE code
                            WHEN 'driver' THEN 0 WHEN 'accountant' THEN 1 WHEN 'fleet_manager' THEN 2
                            WHEN 'manager' THEN 3 WHEN 'dispatcher' THEN 4 ELSE 5
                        END, name ASC",
-            [self::ROLE_FORBIDDEN]
+            self::CREATABLE_ROLES
         );
     }
 
