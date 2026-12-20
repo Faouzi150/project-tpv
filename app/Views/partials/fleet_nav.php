@@ -2,7 +2,7 @@
 /**
  * Navigation principale de l'espace entreprise (liens limités aux permissions de l'utilisateur).
  * @var string $active clé du lien actif : stops, routes, services, departures, bus, drivers, maintenance, insurances,
- *                     inspections, fuel, incidents, documents, alerts
+ *                     inspections, fuel, incidents, documents, alerts, finances
  * @var App\Core\AuthUser $user
  */
 $links = [];
@@ -41,6 +41,9 @@ if ($user->can('incidents.view') || $user->can('incidents.view_own')) {
 }
 if ($user->can('documents.view')) {
     $links[] = ['documents', '/documents', 'Documents'];
+}
+if ($user->can('finances.view') || $user->can('stats.view_all') || $user->can('stats.view_finance')) {
+    $links[] = ['finances', '/finances', 'Finances'];
 }
 if ($user->can('maintenance.view') || $user->can('compliance.view') || $user->can('stats.view_fleet') || $user->can('stats.view_all')) {
     $links[] = ['alerts', '/alertes', 'Alertes'];
