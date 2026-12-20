@@ -10,6 +10,7 @@ use App\Exceptions\NotFoundException;
 use App\Repositories\Concerns\Paginates;
 use App\Repositories\Concerns\TenantClock;
 use App\Repositories\Concerns\TracksBusMileage;
+use App\Services\FinanceSyncService;
 
 /**
  * Maintenance des bus (maintenance_records).
@@ -22,7 +23,12 @@ use App\Repositories\Concerns\TracksBusMileage;
  *  - on ne peut pas bloquer un bus déjà engagé sur un départ planifié / affecté / en cours de la période (MAINTENANCE_CONFLICT) ;
  *  - une maintenance préventive terminée porte le kilométrage du bus (MAINTENANCE_MILEAGE_REQUIRED) : c'est la référence de la vidange suivante ;
  *  - une maintenance terminée met à jour le kilométrage du bus ; terminée ou annulée, elle n'est plus modifiable ;
- *  - transaction_id reste NULL : la dépense financière sera rattachée au lot Finances.
+ *  - Lot 7 : une maintenance terminée (done) avec un coût > 0 engendre une transaction de dépense
+ *    « Entretien & Réparations » (FinanceSyncService) dans la même transaction SQL — à la création
+ *    directe au statut done comme à complete() ; l'annulation ou la suppression logique d'une
+ *    maintenance encore ouverte ne laisse aucune transaction. L'auteur est le paramètre $actorId
+ *    (défaut : $data['created_by'], puis l'utilisateur connecté) ; sans auteur, la liaison est
+ *    différée (transaction_id NULL, rattrapage par FinanceSyncService::backfill()).
  * Le statut ne change que par start(), complete() et cancel().
  */
 final class MaintenanceRepository extends TenantRepository
@@ -130,39 +136,49 @@ final class MaintenanceRepository extends TenantRepository
 
     /**
      * Programme (ou enregistre) une maintenance. Statut initial : planned (défaut), in_progress ou done (historique).
+     * Une création directe au statut « done » génère immédiatement sa transaction de dépense.
      *
      * @param array<string, mixed> $data bus_id, maintenance_type, starts_at (UTC), ends_at (UTC, facultatif), blocks_bus (défaut 1),
-     *                                   description, supplier, cost, mileage_km, status
+     *                                   description, supplier, cost, mileage_km, status,
+     *                                   created_by / payment_method_id / category_id (options de la transaction générée)
+     * @param int|null $actorId auteur de la transaction générée (défaut : $data['created_by'], puis Auth::id())
      * @throws BusinessRuleException MAINTENANCE_INVALID, MAINTENANCE_MILEAGE_REQUIRED, MAINTENANCE_CONFLICT, MILEAGE_DECREASE, BUS_SOLD
      * @throws NotFoundException bus d'une autre entreprise
      */
-    public function schedule(array $data): int
+    public function schedule(array $data, ?int $actorId = null): int
     {
+        $actorId = $actorId ?? ((int) ($data['created_by'] ?? 0) > 0 ? (int) $data['created_by'] : null);
+        $options = $this->syncOptions($data);
         $clean = $this->normalize($data, null);
         if ($clean['status'] === 'cancelled') {
             throw new BusinessRuleException('MAINTENANCE_INVALID', 'Une maintenance ne peut pas être créée directement au statut « annulée ».');
         }
 
         $id = 0;
-        Database::transaction(function () use (&$id, $clean): void {
+        Database::transaction(function () use (&$id, $clean, $actorId, $options): void {
             $this->lockBus((int) $clean['bus_id']);
             $this->assertNoDepartureConflict($clean);
             if ($clean['status'] === 'done') {
                 $this->registerMileage((int) $clean['bus_id'], $clean['mileage_km'], (string) ($clean['ends_at'] ?? $clean['starts_at']));
             }
             $id = $this->insert($clean);
+            (new FinanceSyncService($this->tenant))->syncMaintenanceRecord($id, $actorId, $options);
         });
         return $id;
     }
 
     /**
-     * Modifie une maintenance planifiée ou en cours (pas son statut ni son bus).
+     * Modifie une maintenance planifiée ou en cours (pas son statut ni son bus), puis resynchronise
+     * sa (future) transaction : ouverte, elle n'en a pas — toute liaison héritée serait débranchée.
      *
      * @param array<string, mixed> $data
+     * @param int|null $actorId auteur de la transaction générée (défaut : $data['created_by'], puis Auth::id())
      * @throws BusinessRuleException MAINTENANCE_LOCKED, MAINTENANCE_BUS_LOCKED, MAINTENANCE_STATUS_ACTION, MAINTENANCE_INVALID, MAINTENANCE_CONFLICT
      */
-    public function update(int $id, array $data): int
+    public function update(int $id, array $data, ?int $actorId = null): int
     {
+        $actorId = $actorId ?? ((int) ($data['created_by'] ?? 0) > 0 ? (int) $data['created_by'] : null);
+        $options = $this->syncOptions($data);
         $old = $this->findOrFail($id);
         if (!in_array($old['status'], self::OPEN, true)) {
             throw new BusinessRuleException('MAINTENANCE_LOCKED', 'Une maintenance terminée ou annulée n\'est plus modifiable.');
@@ -180,10 +196,11 @@ final class MaintenanceRepository extends TenantRepository
         $merged = $clean + ['bus_id' => (int) $old['bus_id'], 'status' => $old['status']];
 
         $affected = 0;
-        Database::transaction(function () use (&$affected, $id, $clean, $merged): void {
+        Database::transaction(function () use (&$affected, $id, $clean, $merged, $actorId, $options): void {
             $this->lockBus((int) $merged['bus_id']);
             $this->assertNoDepartureConflict($merged);
             $affected = parent::update($id, $clean);
+            (new FinanceSyncService($this->tenant))->syncMaintenanceRecord($id, $actorId, $options);
         });
         return $affected;
     }
@@ -199,13 +216,18 @@ final class MaintenanceRepository extends TenantRepository
     }
 
     /**
-     * Termine une maintenance planifiée ou en cours : fin (défaut : maintenant), coût, kilométrage, et mise à jour du bus.
+     * Termine une maintenance planifiée ou en cours : fin (défaut : maintenant), coût, kilométrage, mise à jour du bus,
+     * et génération de sa transaction de dépense (si coût > 0), dans la même transaction SQL.
      *
-     * @param array<string, mixed> $data ends_at (UTC), cost, mileage_km, description, supplier
+     * @param array<string, mixed> $data ends_at (UTC), cost, mileage_km, description, supplier,
+     *                                   created_by / payment_method_id / category_id (options de la transaction générée)
+     * @param int|null $actorId auteur de la transaction générée (défaut : $data['created_by'], puis Auth::id())
      * @throws BusinessRuleException MAINTENANCE_STATE, MAINTENANCE_INVALID, MAINTENANCE_MILEAGE_REQUIRED, MILEAGE_DECREASE
      */
-    public function complete(int $id, array $data = []): void
+    public function complete(int $id, array $data = [], ?int $actorId = null): void
     {
+        $actorId = $actorId ?? ((int) ($data['created_by'] ?? 0) > 0 ? (int) $data['created_by'] : null);
+        $options = $this->syncOptions($data);
         $old = $this->findOrFail($id);
         if (!in_array($old['status'], self::OPEN, true)) {
             throw new BusinessRuleException('MAINTENANCE_STATE', 'Seule une maintenance planifiée ou en cours peut être terminée.');
@@ -218,25 +240,34 @@ final class MaintenanceRepository extends TenantRepository
         $clean = $this->normalize(array_merge($old, array_diff_key($data, ['status' => 1, 'bus_id' => 1]), ['ends_at' => $endsAt, 'status' => 'done']), $id);
         unset($clean['bus_id']);
 
-        Database::transaction(function () use ($id, $clean, $old): void {
+        Database::transaction(function () use ($id, $clean, $old, $actorId, $options): void {
             $this->lockBus((int) $old['bus_id']);
             $this->registerMileage((int) $old['bus_id'], $clean['mileage_km'], (string) $clean['ends_at']);
             parent::update($id, $clean);
+            (new FinanceSyncService($this->tenant))->syncMaintenanceRecord($id, $actorId, $options);
         });
     }
 
-    /** « planned » ou « in_progress » -> « cancelled » : le bus est de nouveau disponible. */
-    public function cancel(int $id): void
+    /**
+     * « planned » ou « in_progress » -> « cancelled » : le bus est de nouveau disponible et toute
+     * transaction éventuellement liée est supprimée logiquement (une annulation n'est pas une dépense).
+     */
+    public function cancel(int $id, ?int $actorId = null): void
     {
         $row = $this->findOrFail($id);
         if (!in_array($row['status'], self::OPEN, true)) {
             throw new BusinessRuleException('MAINTENANCE_STATE', 'Seule une maintenance planifiée ou en cours peut être annulée.');
         }
-        $this->setStatus($id, 'cancelled');
+        Database::transaction(function () use ($id, $actorId): void {
+            $this->setStatus($id, 'cancelled');
+            (new FinanceSyncService($this->tenant))->syncMaintenanceRecord($id, $actorId);
+        });
     }
 
     /**
-     * Suppression logique : uniquement une maintenance planifiée ou annulée (l'historique terminé est conservé).
+     * Suppression logique : uniquement une maintenance planifiée ou annulée (l'historique terminé est conservé,
+     * et sa transaction avec lui). La transaction éventuellement liée est supprimée logiquement dans la
+     * même transaction SQL.
      *
      * @throws BusinessRuleException MAINTENANCE_STATE
      */
@@ -246,7 +277,31 @@ final class MaintenanceRepository extends TenantRepository
         if (!in_array($row['status'], ['planned', 'cancelled'], true)) {
             throw new BusinessRuleException('MAINTENANCE_STATE', 'Seule une maintenance planifiée ou annulée peut être supprimée.');
         }
-        return parent::delete($id, $deletedBy);
+
+        $deleted = false;
+        Database::transaction(function () use (&$deleted, $id, $deletedBy): void {
+            $deleted = parent::delete($id, $deletedBy);
+            (new FinanceSyncService($this->tenant))->deleteMaintenanceTransaction($id, $deletedBy);
+        });
+        return $deleted;
+    }
+
+    /**
+     * Options de la transaction générée transmises dans $data (non stockées sur la maintenance).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function syncOptions(array $data): array
+    {
+        $options = [];
+        foreach (['payment_method_id', 'category_id'] as $key) {
+            if (isset($data[$key]) && (int) $data[$key] > 0) {
+                $options[$key] = (int) $data[$key];
+            }
+        }
+
+        return $options;
     }
 
     // ------------------------------------------------------------------ outils

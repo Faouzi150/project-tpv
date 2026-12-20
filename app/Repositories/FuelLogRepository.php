@@ -10,14 +10,21 @@ use App\Exceptions\NotFoundException;
 use App\Repositories\Concerns\Paginates;
 use App\Repositories\Concerns\TenantClock;
 use App\Repositories\Concerns\TracksBusMileage;
+use App\Services\FinanceSyncService;
 
 /**
  * Pleins de carburant (fuel_logs). Montants dans la devise de l'entreprise (DZD).
  *
  * Règles : litres > 0 ; il faut le prix unitaire ou le montant total (l'autre est calculé) ; le total doit rester cohérent
  * avec litres x prix (écart max. 1,00) ; pas de date plus d'un jour dans le futur ; un bus vendu n'a plus de plein ;
- * le kilométrage saisi met à jour celui du bus (sans jamais le faire reculer). transaction_id reste NULL : la dépense
- * sera rattachée au lot Finances.
+ * le kilométrage saisi met à jour celui du bus (sans jamais le faire reculer).
+ *
+ * Lot 7 : chaque plein engendre une transaction de dépense « Carburant » (FinanceSyncService) dans la même
+ * transaction SQL — créée à l'enregistrement, mise à jour (sans doublon) à la modification, supprimée
+ * logiquement à la suppression du plein. L'auteur est le paramètre $actorId (défaut : $data['created_by'],
+ * puis l'utilisateur connecté) ; sans aucun auteur, la liaison est différée (transaction_id NULL,
+ * rattrapage par FinanceSyncService::backfill()). Options acceptées en plus des champs du plein :
+ * created_by, payment_method_id, category_id (consommés par la synchro, non stockés sur le plein).
  */
 final class FuelLogRepository extends TenantRepository
 {
@@ -75,21 +82,25 @@ final class FuelLogRepository extends TenantRepository
     }
 
     /**
-     * Enregistre un plein et met à jour le kilométrage du bus.
+     * Enregistre un plein, met à jour le kilométrage du bus et génère sa transaction de dépense.
      *
-     * @param array<string, mixed> $data bus_id, driver_id (facultatif), filled_at (UTC), liters, unit_price ou total_amount, mileage_km, station
+     * @param array<string, mixed> $data bus_id, driver_id (facultatif), filled_at (UTC), liters, unit_price ou total_amount, mileage_km, station,
+     *                                   created_by / payment_method_id / category_id (options de la transaction générée)
+     * @param int|null $actorId auteur de la transaction générée (défaut : $data['created_by'], puis Auth::id())
      * @throws BusinessRuleException FUEL_INVALID, FUEL_TOTAL_MISMATCH, FUEL_DATE_FUTURE, MILEAGE_DECREASE, BUS_SOLD
      * @throws NotFoundException bus ou chauffeur d'une autre entreprise
      */
-    public function record(array $data): int
+    public function record(array $data, ?int $actorId = null): int
     {
+        $actorId = $actorId ?? ((int) ($data['created_by'] ?? 0) > 0 ? (int) $data['created_by'] : null);
+        $options = $this->syncOptions($data);
         $clean = $this->normalize($data);
         if ($clean['driver_id'] !== null) {
             (new DriverRepository($this->tenant))->findOrFail((int) $clean['driver_id']);
         }
 
         $id = 0;
-        Database::transaction(function () use (&$id, $clean): void {
+        Database::transaction(function () use (&$id, $clean, $actorId, $options): void {
             $bus = Database::selectOne(
                 'SELECT status FROM buses WHERE company_id = ? AND id = ? AND deleted_at IS NULL FOR UPDATE',
                 [$this->tenant->id(), $clean['bus_id']]
@@ -102,18 +113,23 @@ final class FuelLogRepository extends TenantRepository
             }
             $this->registerMileage((int) $clean['bus_id'], $clean['mileage_km'], (string) $clean['filled_at']);
             $id = $this->insert($clean);
+            (new FinanceSyncService($this->tenant))->syncFuelLog($id, $actorId, $options);
         });
         return $id;
     }
 
     /**
-     * Modifie un plein (pas son bus). Le kilométrage du bus ne fait que progresser.
+     * Modifie un plein (pas son bus) et resynchronise sa transaction (mise à jour, sans doublon).
+     * Le kilométrage du bus ne fait que progresser.
      *
      * @param array<string, mixed> $data
+     * @param int|null $actorId auteur de la transaction générée (défaut : $data['created_by'], puis Auth::id())
      * @throws BusinessRuleException FUEL_BUS_LOCKED, FUEL_INVALID, FUEL_TOTAL_MISMATCH, FUEL_DATE_FUTURE
      */
-    public function update(int $id, array $data): int
+    public function update(int $id, array $data, ?int $actorId = null): int
     {
+        $actorId = $actorId ?? ((int) ($data['created_by'] ?? 0) > 0 ? (int) $data['created_by'] : null);
+        $options = $this->syncOptions($data);
         $old = $this->findOrFail($id);
         if (isset($data['bus_id']) && (int) $data['bus_id'] !== (int) $old['bus_id']) {
             throw new BusinessRuleException('FUEL_BUS_LOCKED', 'Le bus d\'un plein ne peut pas être modifié : supprimez-le et saisissez-le de nouveau.');
@@ -134,11 +150,46 @@ final class FuelLogRepository extends TenantRepository
         }
 
         $affected = 0;
-        Database::transaction(function () use (&$affected, $id, $clean, $old): void {
+        Database::transaction(function () use (&$affected, $id, $clean, $old, $actorId, $options): void {
             $affected = parent::update($id, $clean);
             $this->raiseMileage((int) $old['bus_id'], $clean['mileage_km']);
+            (new FinanceSyncService($this->tenant))->syncFuelLog($id, $actorId, $options);
         });
         return $affected;
+    }
+
+    /**
+     * Suppression logique du plein ET de sa transaction générée, dans la même transaction SQL :
+     * la liaison est débranchée (transaction_id = NULL) puis la transaction est supprimée logiquement.
+     */
+    public function delete(int $id, ?int $deletedBy = null): bool
+    {
+        $this->findOrFail($id);
+
+        $deleted = false;
+        Database::transaction(function () use (&$deleted, $id, $deletedBy): void {
+            $deleted = parent::delete($id, $deletedBy);
+            (new FinanceSyncService($this->tenant))->deleteFuelTransaction($id, $deletedBy);
+        });
+        return $deleted;
+    }
+
+    /**
+     * Options de la transaction générée transmises dans $data (non stockées sur le plein).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function syncOptions(array $data): array
+    {
+        $options = [];
+        foreach (['payment_method_id', 'category_id'] as $key) {
+            if (isset($data[$key]) && (int) $data[$key] > 0) {
+                $options[$key] = (int) $data[$key];
+            }
+        }
+
+        return $options;
     }
 
     /**

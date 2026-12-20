@@ -99,7 +99,7 @@ final class MaintenanceController
 
         $v = $check->validated();
         try {
-            $id = $repo->schedule($this->data($v, $dates) + ['bus_id' => (int) $v['bus_id'], 'status' => $v['status']]);
+            $id = $repo->schedule($this->data($v, $dates) + ['bus_id' => (int) $v['bus_id'], 'status' => $v['status']], Auth::id());   // auteur de la dépense générée si « terminée » (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->form('create', $old, $this->ruleErrors($e), null, 422);
         }
@@ -135,7 +135,7 @@ final class MaintenanceController
 
         $v = $check->validated();
         try {
-            $repo->update($id, $this->data($v, $dates));
+            $repo->update($id, $this->data($v, $dates), Auth::id());   // resynchronisation de la dépense générée (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->form('edit', $old, $this->ruleErrors($e), $id, 422);
         }
@@ -191,7 +191,7 @@ final class MaintenanceController
         ], static fn ($x): bool => $x !== null);
 
         try {
-            $repo->complete($id, $data);
+            $repo->complete($id, $data, Auth::id());   // génère la dépense « Entretien & Réparations » (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->showPage($id, ['_global' => $e->getMessage()], $old, 422);
         }
@@ -204,7 +204,7 @@ final class MaintenanceController
     public function cancel(Request $request, int $id): Response
     {
         try {
-            (new MaintenanceRepository())->cancel($id);
+            (new MaintenanceRepository())->cancel($id, Auth::id());   // annulation : aucune dépense (Lot 7)
         } catch (BusinessRuleException $e) {
             return $this->flashError($e->getMessage(), sprintf('/maintenances/%d', $id));
         }
