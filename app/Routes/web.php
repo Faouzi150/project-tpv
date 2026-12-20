@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\BusController;
 use App\Controllers\DashboardController;
 use App\Controllers\DepartureController;
+use App\Controllers\DriverAccountController;
 use App\Controllers\DriverController;
 use App\Controllers\HealthController;
 use App\Controllers\RouteController;
@@ -75,6 +76,12 @@ return static function (Router $router): void {
         $r->get('/chauffeurs/{id:int}/modifier', [DriverController::class, 'edit'], $can('drivers.edit'));
         $r->put('/chauffeurs/{id:int}', [DriverController::class, 'update'], $can('drivers.edit'));
         $r->delete('/chauffeurs/{id:int}', [DriverController::class, 'destroy'], $can('drivers.delete'));
+
+        // Comptes de connexion des chauffeurs (admin d'entreprise uniquement, 403 sinon)
+        $r->get('/chauffeurs/comptes', [DriverAccountController::class, 'index'], [RoleMiddleware::class . ':company_admin']);
+        $r->post('/chauffeurs/comptes', [DriverAccountController::class, 'store'], [RoleMiddleware::class . ':company_admin']);
+        $r->post('/chauffeurs/comptes/{userId:int}/mot-de-passe', [DriverAccountController::class, 'resetPassword'], [RoleMiddleware::class . ':company_admin']);
+        $r->post('/chauffeurs/comptes/{userId:int}/statut', [DriverAccountController::class, 'toggleStatus'], [RoleMiddleware::class . ':company_admin']);
     });
 
     // Exploitation (Lot 5) : réseau (arrêts, lignes), services et départs de l'entreprise courante.

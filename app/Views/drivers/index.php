@@ -23,6 +23,10 @@ $pageUrl = static fn (array $filters, int $page): string => '/chauffeurs?' . htt
     <?php if ($plan !== null): ?>(formule <?= e($plan) ?>)<?php endif; ?>
 </p>
 
+<?php if ($user->roleCode() === 'company_admin'): ?>
+    <p><a href="/chauffeurs/comptes">Comptes chauffeurs (accès à l’application)</a></p>
+<?php endif; ?>
+
 <?php if ($can['create']): ?>
     <p><a href="/chauffeurs/nouveau">+ Ajouter un chauffeur</a></p>
 <?php endif; ?>
