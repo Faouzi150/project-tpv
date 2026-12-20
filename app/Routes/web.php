@@ -12,7 +12,15 @@ use App\Controllers\HealthController;
 use App\Controllers\RouteController;
 use App\Controllers\ServiceController;
 use App\Controllers\StopController;
+use App\Controllers\AlertController;
+use App\Controllers\DocumentController;
+use App\Controllers\FuelController;
+use App\Controllers\IncidentController;
+use App\Controllers\InspectionController;
+use App\Controllers\InsuranceController;
+use App\Controllers\MaintenanceController;
 use App\Core\Router;
+use App\Middleware\AnyPermissionMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
@@ -114,5 +122,71 @@ return static function (Router $router): void {
         $r->post('/departs/{id:int}/demarrer', [DepartureController::class, 'start'], $can('departures.edit'));
         $r->post('/departs/{id:int}/terminer', [DepartureController::class, 'complete'], $can('departures.edit'));
         $r->delete('/departs/{id:int}', [DepartureController::class, 'destroy'], $can('departures.delete'));
+    });
+
+    // Parc et conformité (Lot 6) : assurances, contrôles techniques, maintenance, carburant, incidents, documents, alertes.
+    // Ordre des middlewares : authentification, contexte entreprise, CSRF, puis permission(s) de la route.
+    $router->group('', [AuthMiddleware::class, TenantMiddleware::class, CsrfMiddleware::class], static function (Router $r): void {
+        $can = static fn (string $permission): array => [PermissionMiddleware::class . ':' . $permission];
+        $any = static fn (string ...$permissions): array => [AnyPermissionMiddleware::class . ':' . implode(',', $permissions)];
+
+        // Assurances
+        $r->get('/assurances', [InsuranceController::class, 'index'], $can('compliance.view'));
+        $r->get('/assurances/nouveau', [InsuranceController::class, 'create'], $can('compliance.create'));
+        $r->post('/assurances', [InsuranceController::class, 'store'], $can('compliance.create'));
+        $r->get('/assurances/{id:int}/modifier', [InsuranceController::class, 'edit'], $can('compliance.edit'));
+        $r->put('/assurances/{id:int}', [InsuranceController::class, 'update'], $can('compliance.edit'));
+        $r->delete('/assurances/{id:int}', [InsuranceController::class, 'destroy'], $can('compliance.delete'));
+
+        // Contrôles techniques
+        $r->get('/controles-techniques', [InspectionController::class, 'index'], $can('compliance.view'));
+        $r->get('/controles-techniques/nouveau', [InspectionController::class, 'create'], $can('compliance.create'));
+        $r->post('/controles-techniques', [InspectionController::class, 'store'], $can('compliance.create'));
+        $r->get('/controles-techniques/{id:int}/modifier', [InspectionController::class, 'edit'], $can('compliance.edit'));
+        $r->put('/controles-techniques/{id:int}', [InspectionController::class, 'update'], $can('compliance.edit'));
+        $r->delete('/controles-techniques/{id:int}', [InspectionController::class, 'destroy'], $can('compliance.delete'));
+
+        // Maintenance
+        $r->get('/maintenances', [MaintenanceController::class, 'index'], $can('maintenance.view'));
+        $r->get('/maintenances/nouveau', [MaintenanceController::class, 'create'], $can('maintenance.create'));
+        $r->post('/maintenances', [MaintenanceController::class, 'store'], $can('maintenance.create'));
+        $r->get('/maintenances/{id:int}', [MaintenanceController::class, 'show'], $can('maintenance.view'));
+        $r->get('/maintenances/{id:int}/modifier', [MaintenanceController::class, 'edit'], $can('maintenance.edit'));
+        $r->put('/maintenances/{id:int}', [MaintenanceController::class, 'update'], $can('maintenance.edit'));
+        $r->post('/maintenances/{id:int}/demarrer', [MaintenanceController::class, 'start'], $can('maintenance.edit'));
+        $r->post('/maintenances/{id:int}/terminer', [MaintenanceController::class, 'complete'], $can('maintenance.edit'));
+        $r->post('/maintenances/{id:int}/annuler', [MaintenanceController::class, 'cancel'], $can('maintenance.edit'));
+        $r->delete('/maintenances/{id:int}', [MaintenanceController::class, 'destroy'], $can('maintenance.delete'));
+
+        // Carburant (fuel.create_own : un chauffeur saisit ses propres pleins)
+        $r->get('/carburant', [FuelController::class, 'index'], $can('fuel.view'));
+        $r->get('/carburant/nouveau', [FuelController::class, 'create'], $any('fuel.create', 'fuel.create_own'));
+        $r->post('/carburant', [FuelController::class, 'store'], $any('fuel.create', 'fuel.create_own'));
+        $r->get('/carburant/{id:int}/modifier', [FuelController::class, 'edit'], $can('fuel.edit'));
+        $r->put('/carburant/{id:int}', [FuelController::class, 'update'], $can('fuel.edit'));
+        $r->delete('/carburant/{id:int}', [FuelController::class, 'destroy'], $can('fuel.delete'));
+
+        // Incidents (incidents.view_own / incidents.report : un chauffeur voit et déclare les siens)
+        $r->get('/incidents', [IncidentController::class, 'index'], $any('incidents.view', 'incidents.view_own'));
+        $r->get('/incidents/nouveau', [IncidentController::class, 'create'], $any('incidents.create', 'incidents.report'));
+        $r->post('/incidents', [IncidentController::class, 'store'], $any('incidents.create', 'incidents.report'));
+        $r->get('/incidents/{id:int}', [IncidentController::class, 'show'], $any('incidents.view', 'incidents.view_own'));
+        $r->get('/incidents/{id:int}/modifier', [IncidentController::class, 'edit'], $can('incidents.edit'));
+        $r->put('/incidents/{id:int}', [IncidentController::class, 'update'], $can('incidents.edit'));
+        $r->post('/incidents/{id:int}/statut', [IncidentController::class, 'changeStatus'], $can('incidents.edit'));
+        $r->delete('/incidents/{id:int}', [IncidentController::class, 'destroy'], $can('incidents.delete'));
+
+        // Documents (téléchargement uniquement par le contrôleur, jamais par une URL directe)
+        $r->get('/documents', [DocumentController::class, 'index'], $can('documents.view'));
+        $r->get('/documents/nouveau', [DocumentController::class, 'create'], $can('documents.create'));
+        $r->post('/documents', [DocumentController::class, 'store'], $can('documents.create'));
+        $r->get('/documents/{id:int}', [DocumentController::class, 'show'], $can('documents.view'));
+        $r->get('/documents/{id:int}/telecharger', [DocumentController::class, 'download'], $can('documents.view'));
+        $r->get('/documents/{id:int}/voir', [DocumentController::class, 'view'], $can('documents.view'));
+        $r->post('/documents/{id:int}/verifier', [DocumentController::class, 'verify'], $can('documents.view'));
+        $r->delete('/documents/{id:int}', [DocumentController::class, 'destroy'], $can('documents.delete'));
+
+        // Alertes du parc (vidange 5 000 km, assurances, contrôles techniques, permis)
+        $r->get('/alertes', [AlertController::class, 'index'], $any('maintenance.view', 'compliance.view', 'stats.view_fleet', 'stats.view_all'));
     });
 };

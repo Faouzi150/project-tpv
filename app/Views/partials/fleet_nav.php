@@ -1,7 +1,8 @@
 <?php
 /**
  * Navigation principale de l'espace entreprise (liens limités aux permissions de l'utilisateur).
- * @var string $active 'stops' | 'routes' | 'services' | 'departures' | 'bus' | 'drivers'
+ * @var string $active clé du lien actif : stops, routes, services, departures, bus, drivers, maintenance, insurances,
+ *                     inspections, fuel, incidents, documents, alerts
  * @var App\Core\AuthUser $user
  */
 $links = [];
@@ -20,6 +21,29 @@ if ($user->can('buses.view')) {
 }
 if ($user->can('drivers.view')) {
     $links[] = ['drivers', '/chauffeurs', 'Chauffeurs'];
+}
+if ($user->can('maintenance.view')) {
+    $links[] = ['maintenance', '/maintenances', 'Maintenance'];
+}
+if ($user->can('compliance.view')) {
+    $links[] = ['insurances', '/assurances', 'Assurances'];
+    $links[] = ['inspections', '/controles-techniques', 'Contrôles techniques'];
+}
+if ($user->can('fuel.view')) {
+    $links[] = ['fuel', '/carburant', 'Carburant'];
+} elseif ($user->can('fuel.create_own')) {
+    $links[] = ['fuel', '/carburant/nouveau', 'Saisir un plein'];
+}
+if ($user->can('incidents.view') || $user->can('incidents.view_own')) {
+    $links[] = ['incidents', '/incidents', 'Incidents'];
+} elseif ($user->can('incidents.report')) {
+    $links[] = ['incidents', '/incidents/nouveau', 'Déclarer un incident'];
+}
+if ($user->can('documents.view')) {
+    $links[] = ['documents', '/documents', 'Documents'];
+}
+if ($user->can('maintenance.view') || $user->can('compliance.view') || $user->can('stats.view_fleet') || $user->can('stats.view_all')) {
+    $links[] = ['alerts', '/alertes', 'Alertes'];
 }
 ?>
 <header>

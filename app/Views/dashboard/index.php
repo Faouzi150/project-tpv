@@ -4,9 +4,13 @@
  * @var App\Core\Tenant $tenant
  * @var array<string, mixed> $usage résultat de SubscriptionRepository::usage()
  * @var array<string, int> $ops chiffres d'exploitation (selon les permissions)
+ * @var array<string, mixed> $fleet alertes et chiffres du parc (selon les permissions)
  */
 $sub     = $usage['subscription'];
 $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] === null ? 'illimité' : (string) $q['limit']);
+$alertLine = static fn (array $c): string => $c['total'] === 0
+    ? 'aucune alerte'
+    : $c['critical'] . ' critique(s), ' . $c['warning'] . ' à surveiller' . ($c['info'] > 0 ? ', ' . $c['info'] . ' information(s)' : '');
 ?>
 <header>
     <h1>Tableau de bord : <?= e($tenant->name()) ?></h1>
@@ -37,6 +41,34 @@ $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] ===
         <li>Chauffeurs : <strong><?= e($quotaOf($usage['drivers'])) ?></strong></li>
     </ul>
 </section>
+
+<?php if ($fleet !== []): ?>
+<section>
+    <h2>Parc : alertes et suivi</h2>
+    <ul>
+        <?php if (isset($fleet['maintenance'])): ?>
+            <li>Vidange (tous les 5 000 km) : <strong><?= e($alertLine($fleet['maintenance'])) ?></strong></li>
+        <?php endif; ?>
+        <?php if (isset($fleet['compliance'])): ?>
+            <li>Assurances, contrôles techniques et permis : <strong><?= e($alertLine($fleet['compliance'])) ?></strong></li>
+        <?php endif; ?>
+        <?php if (isset($fleet['maintenance_open'])): ?>
+            <li>Maintenances : <strong><?= e($fleet['maintenance_open']['in_progress']) ?></strong> en cours, <strong><?= e($fleet['maintenance_open']['planned']) ?></strong> planifiée(s)</li>
+        <?php endif; ?>
+        <?php if (isset($fleet['incidents'])): ?>
+            <li>Incidents ouverts : <strong><?= e($fleet['incidents']['total']) ?></strong>
+                (dont <?= e($fleet['incidents']['critical']) ?> critique(s), <?= e($fleet['incidents']['major']) ?> majeur(s))
+                — <a href="/incidents?active=1">voir</a></li>
+        <?php endif; ?>
+        <?php if (isset($fleet['incidents_own'])): ?>
+            <li>Vos incidents en cours : <strong><?= e($fleet['incidents_own']) ?></strong> — <a href="/incidents?active=1">voir</a></li>
+        <?php endif; ?>
+    </ul>
+    <?php if (isset($fleet['maintenance']) || isset($fleet['compliance'])): ?>
+        <p><a href="/alertes">Voir toutes les alertes du parc</a></p>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($ops !== []): ?>
 <section>
@@ -75,6 +107,25 @@ $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] ===
         <?php endif; ?>
         <?php if ($user->can('drivers.view')): ?>
             <li><a href="/chauffeurs">Chauffeurs</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('maintenance.view')): ?>
+            <li><a href="/maintenances">Maintenance</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('compliance.view')): ?>
+            <li><a href="/assurances">Assurances</a> · <a href="/controles-techniques">Contrôles techniques</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('fuel.view')): ?>
+            <li><a href="/carburant">Carburant</a></li>
+        <?php elseif ($user->can('fuel.create_own')): ?>
+            <li><a href="/carburant/nouveau">Saisir un plein de carburant</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('incidents.view') || $user->can('incidents.view_own')): ?>
+            <li><a href="/incidents">Incidents</a><?php if ($user->can('incidents.create') || $user->can('incidents.report')): ?> · <a href="/incidents/nouveau">Déclarer un incident</a><?php endif; ?></li>
+        <?php elseif ($user->can('incidents.report')): ?>
+            <li><a href="/incidents/nouveau">Déclarer un incident</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('documents.view')): ?>
+            <li><a href="/documents">Documents</a></li>
         <?php endif; ?>
     </ul>
 </section>

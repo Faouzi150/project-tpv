@@ -253,12 +253,12 @@ final class DepartureController
     // ------------------------------------------------------------------ outils
 
     /**
-     * Les contrôles de documents du bus (assurance, contrôle technique) sont désactivés pour l'instant :
-     * les écrans correspondants arrivent au lot 7. Le permis du chauffeur reste contrôlé.
+     * La conformité du bus (assurance et contrôle technique) est vérifiée lors de son affectation.
+     * Le permis du chauffeur reste contrôlé.
      */
     private function service(): DepartureService
     {
-        return new DepartureService(null, false);
+        return new DepartureService(null, true);
     }
 
     /** @return list<int> */

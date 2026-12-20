@@ -396,6 +396,19 @@ try {
     echo "\n[6/9] Affectations, conflits et messages en français...\n";
     $b1 = (new BusRepository($tA))->insert(busData('AF-001'));
     $b2 = (new BusRepository($tA))->insert(busData('AF-002'));
+    // Lot 6 : le contrôle de conformité est actif à l'affectation, les bus de ce test ont donc une assurance et un contrôle technique valides
+    foreach ([$b1, $b2] as $confBus) {
+        Database::execute(
+            'INSERT INTO insurance_policies (company_id, bus_id, insurer, policy_number, starts_on, expires_on)
+             VALUES (?, ?, ?, ?, DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 400 DAY))',
+            [$tA->id(), $confBus, 'CAAT', 'L5-' . $confBus]
+        );
+        Database::execute(
+            "INSERT INTO technical_inspections (company_id, bus_id, inspected_on, next_due_on, result)
+             VALUES (?, ?, DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 400 DAY), 'passed')",
+            [$tA->id(), $confBus]
+        );
+    }
     $d1 = (new DriverRepository($tA))->insert(driverData('D5-001'));
     $d2 = (new DriverRepository($tA))->insert(driverData('D5-002'));
     $d3 = (new DriverRepository($tA))->insert(driverData('D5-003'));
