@@ -5,6 +5,7 @@
  * @var array<string, mixed> $usage résultat de SubscriptionRepository::usage()
  * @var array<string, int> $ops chiffres d'exploitation (selon les permissions)
  * @var array<string, mixed> $fleet alertes et chiffres du parc (selon les permissions)
+ * @var array<string, mixed>|null $finances aperçu financier du mois en cours (null sans droit financier)
  */
 $sub     = $usage['subscription'];
 $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] === null ? 'illimité' : (string) $q['limit']);
@@ -90,6 +91,22 @@ $alertLine = static fn (array $c): string => $c['total'] === 0
 </section>
 <?php endif; ?>
 
+<?php if ($finances !== null): ?>
+<section>
+    <h2>Finances</h2>
+    <ul>
+        <li>Recettes du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['income'])) ?></strong></li>
+        <li>Dépenses du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['expense'])) ?></strong></li>
+        <li>Résultat net du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['net'])) ?></strong></li>
+    </ul>
+    <p>
+        <a href="/finances">Tableau de bord financier</a>
+        <?php if ($user->can('finances.view')): ?> · <a href="/finances/transactions">Transactions</a><?php endif; ?>
+        <?php if ($user->can('finances.create')): ?> · <a href="/finances/transactions/nouvelle">Nouvelle transaction</a><?php endif; ?>
+    </p>
+</section>
+<?php endif; ?>
+
 <section>
     <h2>Accès rapide</h2>
     <ul>
@@ -126,6 +143,9 @@ $alertLine = static fn (array $c): string => $c['total'] === 0
         <?php endif; ?>
         <?php if ($user->can('documents.view')): ?>
             <li><a href="/documents">Documents</a></li>
+        <?php endif; ?>
+        <?php if ($user->can('finances.view') || $user->can('stats.view_all') || $user->can('stats.view_finance')): ?>
+            <li><a href="/finances">Finances</a></li>
         <?php endif; ?>
     </ul>
 </section>

@@ -235,7 +235,7 @@ try {
     $ovToday = static fn (): array => $finA->overview($today, $today);
 
     // ------------------------------------------------------------- [1] Tableau de bord et KPIs
-    echo "\n[1/8] Tableau de bord financier et KPIs DZD...\n";
+    echo "\n[1/9] Tableau de bord financier et KPIs DZD...\n";
 
     loginAs(null);
     $r = send($router, 'GET', '/finances');
@@ -270,7 +270,7 @@ try {
     assertTest($r['error'] === 'ForbiddenException', "stats.view_operations seul : tableau de bord refusé (403)", d($r));
 
     // ------------------------------------------------------------- [2] Permissions et CSRF
-    echo "\n[2/8] Droits en écriture et protection CSRF...\n";
+    echo "\n[2/9] Droits en écriture et protection CSRF...\n";
 
     loginAs($viewerA);
     $r = send($router, 'GET', '/finances/transactions', [], true, ['date_from' => $today, 'date_to' => $today]);
@@ -299,7 +299,7 @@ try {
     assertTest($r['error'] === 'HttpException', "CSRF : POST sans jeton refusé", d($r));
 
     // ------------------------------------------------------------- [3] CRUD transaction via l'écran
-    echo "\n[3/8] CRUD des transactions manuelles via les écrans...\n";
+    echo "\n[3/9] CRUD des transactions manuelles via les écrans...\n";
 
     loginAs($adminA);
     $before = $ovToday();
@@ -345,7 +345,7 @@ try {
     assertTest(feq((float) $ovToday()['expense'], (float) $before['expense']), "Suppression : les KPIs reviennent à l'état initial");
 
     // ------------------------------------------------------------- [4] Transaction automatique : carburant
-    echo "\n[4/8] Protection des transactions automatiques (plein)...\n";
+    echo "\n[4/9] Protection des transactions automatiques (plein)...\n";
 
     $fuelA = new FuelLogRepository($tA);
     $beforeFuel = $ovToday();
@@ -385,7 +385,7 @@ try {
     assertTest(feq((float) $ovToday()['expense'], (float) $beforeFuel['expense'] + 2000.0), "Plein modifié : aucun double comptage dans les KPIs");
 
     // ------------------------------------------------------------- [5] Transaction automatique : maintenance
-    echo "\n[5/8] Protection des transactions automatiques (maintenance)...\n";
+    echo "\n[5/9] Protection des transactions automatiques (maintenance)...\n";
 
     // Cycle réel : planification (aucune transaction), correction du coût avant achèvement,
     // puis complétion -> une seule transaction du montant final. (Une maintenance terminée
@@ -413,7 +413,7 @@ try {
     assertFlash('automatique', "Auto (maintenance) : message explicite");
 
     // ------------------------------------------------------------- [6] Catégories
-    echo "\n[6/8] Catégories : création, verrous système, suppression...\n";
+    echo "\n[6/9] Catégories : création, verrous système, suppression...\n";
 
     loginAs($adminA);
     $r = send($router, 'POST', '/finances/categories', ['name' => 'TEST-CAT-1', 'type' => 'expense']);
@@ -461,7 +461,7 @@ try {
     assertTest($r['status'] === 302 && (row('transaction_categories', (int) ($catDel['id'] ?? 0))['deleted_at'] ?? null) !== null, "Catégorie libre inutilisée : suppression logique acceptée");
 
     // ------------------------------------------------------------- [7] Isolation entre entreprises
-    echo "\n[7/8] Isolation multi-entreprise (404, jamais de fuite)...\n";
+    echo "\n[7/9] Isolation multi-entreprise (404, jamais de fuite)...\n";
 
     loginAs($adminB);
     $r = send($router, 'GET', "/finances/transactions/{$expenseId}/modifier");
@@ -491,7 +491,7 @@ try {
     assertTest($r['status'] === 302, "B : même nom de catégorie que A accepté (isolation par entreprise)", d($r));
 
     // ------------------------------------------------------------- [8] Exports CSV
-    echo "\n[8/8] Exports CSV : en-têtes, contenu, anti-injection...\n";
+    echo "\n[8/9] Exports CSV : en-têtes, contenu, anti-injection...\n";
 
     // Recette affectée à la ligne L7-R1 pour un bilan par ligne non nul et identifiable.
     $txA->create(['category_id' => $catIncome, 'payment_method_id' => $paymentId, 'amount' => '9999.00', 'transaction_date' => $today, 'description' => 'TEST-ROUTE-1', 'route_id' => $route1], $adminA);
@@ -533,6 +533,24 @@ try {
     loginAs($viewerA);
     $r = send($router, 'GET', '/finances/export-bus.csv', [], true, ['date_from' => $today, 'date_to' => $today]);
     assertTest($r['status'] === 200, "CSV bus : la lecture seule finances.view peut exporter", d($r));
+
+    // ------------------------------------------------------------- [9/9] Accès direct depuis /dashboard
+    echo "\n[9/9] Accès direct aux Finances depuis le tableau de bord général...\n";
+
+    loginAs($adminA);
+    $r = send($router, 'GET', '/dashboard');
+    assertTest($r['status'] === 200, "Admin : /dashboard accessible", d($r));
+    assertHtml($r, 'href="/finances"', "Bloc Finances : lien direct vers le tableau de bord financier");
+    assertHtml($r, '123 456,00 DZD', "Bloc Finances : recettes du mois en cours affichées sur /dashboard");
+    assertHtml($r, 'href="/finances/transactions"', "Bloc Finances : lien vers les transactions (finances.view)");
+
+    loginAs($viewerA);
+    $r = send($router, 'GET', '/dashboard');
+    assertTest($r['status'] === 200 && str_contains($r['html'], 'href="/finances"') && !str_contains($r['html'], 'finances/transactions/nouvelle'), "Lecture seule : lien Finances présent, création masquée", d($r));
+
+    loginAs($opsA);
+    $r = send($router, 'GET', '/dashboard');
+    assertTest($r['status'] === 200 && !str_contains($r['html'], 'href="/finances"') && !str_contains($r['html'], '123 456,00'), "Sans droit financier : ni lien ni chiffres Finances sur /dashboard", d($r));
 
     // ------------------------------------------------------------- bilan
     echo "\n=== Bilan : {$testsPassed} réussis, {$testsFailed} échoué(s) ===\n";
