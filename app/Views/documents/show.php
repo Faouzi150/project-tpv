@@ -13,7 +13,7 @@ $id = (int) $doc['id'];
 <h1>Document — <?= e($doc['original_name']) ?></h1>
 
 <ul>
-    <li>Type : <?= e($docTypes[$doc['doc_type']] ?? $doc['doc_type']) ?></li>
+    <li>Type : <span class="badge badge-neutral"><?= e($docTypes[$doc['doc_type']] ?? $doc['doc_type']) ?></span></li>
     <li>Rattaché à : <?= e($doc['target_label']) ?></li>
     <li>Format détecté : <?= e($doc['mime_type']) ?> — taille : <?= e(number_format((int) $doc['size_bytes'], 0, ',', ' ')) ?> octets</li>
     <li>Envoyé le <?= e($doc['created_local']) ?><?= $doc['uploader'] !== '' ? ' par ' . e($doc['uploader']) : '' ?></li>
@@ -37,7 +37,7 @@ $id = (int) $doc['id'];
     <form method="post" action="/documents/<?= e($id) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="_method" value="DELETE">
-        <label><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de ce document</label>
+        <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de ce document</label>
         <button type="submit">Supprimer</button>
     </form>
 <?php endif; ?>

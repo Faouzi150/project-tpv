@@ -57,8 +57,9 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
 </section>
 
 <?php if ($result['items'] === []): ?>
-    <p><em>Aucun plein sur cette période.</em></p>
+    <p class="empty"><em>Aucun plein sur cette période.</em></p>
 <?php else: ?>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead>
             <tr><th>Date</th><th>Bus</th><th>Chauffeur</th><th>Litres</th><th>Prix unitaire</th><th>Total (DZD)</th><th>Kilométrage</th><th>Station</th><?php if ($can['edit']): ?><th>Actions</th><?php endif; ?></tr>
@@ -69,16 +70,17 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
                     <td><?= e($f['filled_local']) ?></td>
                     <td><strong><?= e($f['plate_number']) ?></strong></td>
                     <td><?= e($f['driver_name']) ?></td>
-                    <td><?= e(number_format((float) $f['liters'], 2, ',', ' ')) ?></td>
-                    <td><?= e(number_format((float) $f['unit_price'], 3, ',', ' ')) ?></td>
-                    <td><?= e($money((float) $f['total_amount'])) ?></td>
-                    <td><?= $f['mileage_km'] !== null ? e(number_format((int) $f['mileage_km'], 0, ',', ' ')) . ' km' : '' ?></td>
+                    <td class="num"><?= e(number_format((float) $f['liters'], 2, ',', ' ')) ?></td>
+                    <td class="num"><?= e(number_format((float) $f['unit_price'], 3, ',', ' ')) ?></td>
+                    <td class="num"><?= e($money((float) $f['total_amount'])) ?></td>
+                    <td class="num"><?= $f['mileage_km'] !== null ? e(number_format((int) $f['mileage_km'], 0, ',', ' ')) . ' km' : '' ?></td>
                     <td><?= e($f['station']) ?></td>
                     <?php if ($can['edit']): ?><td><a href="/carburant/<?= e($f['id']) ?>/modifier">Modifier</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

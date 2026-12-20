@@ -45,7 +45,7 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
     <form method="post" action="/finances/categories/<?= e((int) $id) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="_method" value="DELETE">
-        <label><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de cette catégorie</label>
+        <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de cette catégorie</label>
         <button type="submit">Supprimer</button>
     </form>
 <?php endif; ?>

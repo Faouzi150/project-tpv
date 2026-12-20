@@ -61,13 +61,13 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
     <p><label>Date et heure du plein *
         <input type="datetime-local" name="filled_at" required value="<?= e($val('filled_at')) ?>"></label><?= $err('filled_at') ?></p>
     <p><label>Litres *
-        <input type="number" name="liters" required min="0.01" step="0.01" value="<?= e($val('liters')) ?>"></label><?= $err('liters') ?></p>
+        <input type="number" name="liters" required min="0.01" step="0.01" inputmode="decimal" value="<?= e($val('liters')) ?>"></label><?= $err('liters') ?></p>
     <p><label>Prix au litre (DZD)
-        <input type="number" name="unit_price" min="0" step="0.001" value="<?= e($val('unit_price')) ?>"></label><?= $err('unit_price') ?></p>
+        <input type="number" name="unit_price" min="0" step="0.001" inputmode="decimal" value="<?= e($val('unit_price')) ?>"></label><?= $err('unit_price') ?></p>
     <p><label>Montant total (DZD)
-        <input type="number" name="total_amount" min="0" step="0.01" value="<?= e($val('total_amount')) ?>"></label><?= $err('total_amount') ?></p>
+        <input type="number" name="total_amount" min="0" step="0.01" inputmode="decimal" value="<?= e($val('total_amount')) ?>"></label><?= $err('total_amount') ?></p>
     <p><label>Kilométrage au compteur
-        <input type="number" name="mileage_km" min="0" step="1" value="<?= e($val('mileage_km')) ?>"></label><?= $err('mileage_km') ?></p>
+        <input type="number" name="mileage_km" min="0" step="1" inputmode="numeric" value="<?= e($val('mileage_km')) ?>"></label><?= $err('mileage_km') ?></p>
     <p><label>Station
         <input type="text" name="station" maxlength="150" value="<?= e($val('station')) ?>"></label><?= $err('station') ?></p>
 
@@ -81,7 +81,7 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<br><span role="al
     <form method="post" action="/carburant/<?= e((int) $id) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="_method" value="DELETE">
-        <label><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de ce plein</label>
+        <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de ce plein</label>
         <button type="submit">Supprimer</button>
     </form>
 <?php endif; ?>

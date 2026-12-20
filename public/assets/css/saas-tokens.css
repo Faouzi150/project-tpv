@@ -1,0 +1,573 @@
+/*
+ * Lot 8 — Design SaaS : tokens centralisés et composants de base de l'espace entreprise.
+ *
+ * Chargée depuis app/Views/layouts/app.php via <link rel="stylesheet"> (conforme à la CSP
+ * « style-src 'self' » : aucun style inline, aucun <script>, aucun gestionnaire d'événement).
+ * Le tiroir de navigation mobile est en CSS pur (case à cocher + label) : aucun JavaScript.
+ *
+ * Conventions :
+ *  - .num        : montants DZD, soldes, kilométrages, litres, marges (tabular-nums, à droite)
+ *  - .badge-*    : états sémantiques (critical / warning / info / success / danger / neutral /
+ *                  system / auto) — voir les vues /alertes, /departs, /maintenances,
+ *                  /incidents, /documents, /finances, /carburant
+ *  - .table-wrap : encapsule les tableaux denses (défilement horizontal sur écrans étroits)
+ *  - .empty      : états vides ; les valeurs absentes restent affichées « — »
+ *  - .confirm    : case de confirmation de suppression (cible tactile large)
+ */
+
+:root {
+    /* Surfaces et bordures */
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --surface-3: #f8fafc;
+    --border: #d6dce5;
+
+    /* Textes */
+    --text: #17202b;
+    --text-muted: #5b6b7c;
+
+    /* Accent principal */
+    --accent: #1f6feb;
+    --accent-dark: #185ccc;
+    --accent-soft: #e8f0fe;
+
+    /* États sémantiques (texte + fond teinté, contraste suffisant) */
+    --success: #146c43;
+    --success-bg: #e3f4ea;
+    --warning: #8a5a00;
+    --warning-bg: #fdf0d5;
+    --danger: #b42318;
+    --danger-bg: #fee4e2;
+    --info: #175cd3;
+    --info-bg: #e0ebff;
+    --neutral-text: #42546a;
+    --neutral-bg: #eaeef3;
+    --system-text: #5b3df0;
+    --system-bg: #ece7fb;
+    --auto-text: #0f766e;
+    --auto-bg: #e6f4f1;
+
+    /* Formes et rythme */
+    --radius: 10px;
+    --radius-sm: 6px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--text);
+    background: var(--bg);
+}
+
+main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 var(--space-4) calc(var(--space-6) * 2);
+}
+
+h1 {
+    font-size: 1.5rem;
+    margin: var(--space-6) 0 var(--space-3);
+}
+
+h2 {
+    font-size: 1.15rem;
+    margin: var(--space-6) 0 var(--space-2);
+}
+
+p {
+    margin: var(--space-2) 0;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: var(--space-4) 0;
+}
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+    text-decoration: underline;
+}
+
+svg {
+    max-width: 100%;
+    height: auto;
+}
+
+code {
+    font-size: 0.85em;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 0.1em 0.35em;
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ messages flash */
+
+p[role="status"] {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--info);
+    border-radius: var(--radius-sm);
+    background: var(--info-bg);
+    color: var(--text);
+    padding: var(--space-3) var(--space-4);
+    margin-top: var(--space-4);
+}
+
+p[role="status"][data-type="success"] {
+    border-left-color: var(--success);
+    background: var(--success-bg);
+}
+
+p[role="status"][data-type="error"] {
+    border-left-color: var(--danger);
+    background: var(--danger-bg);
+}
+
+p[role="status"][data-type="warning"] {
+    border-left-color: var(--warning);
+    background: var(--warning-bg);
+}
+
+/* ------------------------------------------------------------------ en-tête et navigation */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+}
+
+.site-header h1 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    font-size: 0.95rem;
+}
+
+.main-nav a[aria-current="page"] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.nav-user {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.nav-logout {
+    margin-left: auto;
+}
+
+.nav-logout form {
+    margin: 0;
+}
+
+/* Bouton du tiroir mobile : case à cocher invisible mais focalisable + label bouton.
+   Sur grand écran, label et case sont masqués et la navigation reste toujours visible. */
+.nav-toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    margin: 0;
+}
+
+.nav-toggle-btn {
+    display: none;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.nav-toggle:focus-visible ~ .nav-toggle-btn {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ sections et cartes */
+
+section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-4) 0;
+}
+
+section h2 {
+    margin-top: var(--space-1);
+}
+
+/* ------------------------------------------------------------------ tableaux */
+
+.table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    margin: var(--space-3) 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.94rem;
+}
+
+th,
+td {
+    border: 1px solid var(--border);
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    vertical-align: top;
+}
+
+thead th {
+    background: var(--surface-2);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+tbody tr:nth-child(even) {
+    background: var(--surface-3);
+}
+
+/* Montants DZD, soldes, kilométrages, litres, marges : chiffres tabulaires alignés à droite. */
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+th.num {
+    text-align: right;
+}
+
+/* ------------------------------------------------------------------ badges d'état */
+
+.badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.badge-critical {
+    color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.badge-warning {
+    color: var(--warning);
+    background: var(--warning-bg);
+}
+
+.badge-info {
+    color: var(--info);
+    background: var(--info-bg);
+}
+
+.badge-success {
+    color: var(--success);
+    background: var(--success-bg);
+}
+
+.badge-danger {
+    color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.badge-neutral {
+    color: var(--neutral-text);
+    background: var(--neutral-bg);
+}
+
+.badge-system {
+    color: var(--system-text);
+    background: var(--system-bg);
+}
+
+/* Transactions générées automatiquement (lecture seule : FUEL-* / MAINT-*) */
+.badge-auto {
+    color: var(--auto-text);
+    background: var(--auto-bg);
+}
+
+/* ------------------------------------------------------------------ formulaires */
+
+label {
+    display: inline-block;
+    margin: 0 var(--space-4) var(--space-2) 0;
+    font-weight: 600;
+}
+
+input,
+select,
+textarea {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    min-height: 40px;
+    max-width: 100%;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+}
+
+input[type="checkbox"] {
+    min-height: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+    flex: none;
+}
+
+button,
+input[type="submit"] {
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    min-height: 40px;
+    cursor: pointer;
+}
+
+button:hover,
+input[type="submit"]:hover {
+    background: var(--accent-dark);
+}
+
+fieldset {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: var(--space-4);
+    margin: 0 0 var(--space-6);
+}
+
+legend {
+    font-weight: 700;
+    padding: 0 var(--space-2);
+}
+
+/* Erreurs de formulaire (remplace les anciens style="color: red" bloqués par la CSP) */
+.field-error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.form-error {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    color: var(--text);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+/* Confirmation de suppression : cible tactile confortable, bien espacée. */
+.confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    margin: var(--space-2) 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.confirm input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ états vides et divers */
+
+.empty {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: var(--space-4);
+    margin: var(--space-3) 0;
+}
+
+td.empty {
+    text-align: center;
+}
+
+.muted {
+    color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ responsive */
+
+@media (max-width: 760px) {
+    body {
+        font-size: 15px;
+    }
+
+    main {
+        padding: 0 var(--space-3) var(--space-6);
+    }
+
+    h1 {
+        font-size: 1.25rem;
+    }
+
+    /* Tiroir mobile : le label devient le bouton « Menu », la navigation se replie
+       en panneau sous l'en-tête tant que la case n'est pas cochée. */
+    .site-header {
+        position: sticky;
+    }
+
+    .nav-toggle-btn {
+        display: inline-flex;
+    }
+
+    .main-nav {
+        display: none;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding-top: var(--space-2);
+        border-top: 1px solid var(--border);
+    }
+
+    .main-nav a {
+        display: block;
+        padding: var(--space-3) var(--space-2);
+        border-radius: var(--radius-sm);
+    }
+
+    .main-nav a:hover {
+        background: var(--surface-2);
+    }
+
+    .nav-toggle:checked ~ .main-nav {
+        display: flex;
+    }
+
+    .nav-user {
+        flex-basis: 100%;
+    }
+
+    /* Formulaires pleine largeur : chaque champ descend sous son libellé. */
+    form label {
+        display: block;
+        margin-right: 0;
+    }
+
+    form label input,
+    form label select,
+    form label textarea {
+        display: block;
+        width: 100%;
+        margin-top: var(--space-1);
+        min-height: 44px;
+    }
+
+    form button,
+    form input[type="submit"] {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .confirm {
+        display: flex;
+        width: 100%;
+    }
+
+    table {
+        font-size: 0.88rem;
+    }
+
+    th,
+    td {
+        padding: var(--space-2);
+    }
+}
+
+@media (max-width: 420px) {
+    main {
+        padding: 0 var(--space-2) var(--space-4);
+    }
+
+    .badge {
+        font-size: 0.78rem;
+    }
+}

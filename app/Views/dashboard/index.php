@@ -9,20 +9,21 @@
  */
 $sub     = $usage['subscription'];
 $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] === null ? 'illimité' : (string) $q['limit']);
+/* Compteurs en badges (Lot 8) : uniquement des entiers et des libellés fixes, sortie brute assumée. */
 $alertLine = static fn (array $c): string => $c['total'] === 0
     ? 'aucune alerte'
-    : $c['critical'] . ' critique(s), ' . $c['warning'] . ' à surveiller' . ($c['info'] > 0 ? ', ' . $c['info'] . ' information(s)' : '');
+    : '<span class="badge badge-critical">' . (int) $c['critical'] . '</span> critique(s), '
+    . '<span class="badge badge-warning">' . (int) $c['warning'] . '</span> à surveiller'
+    . ($c['info'] > 0 ? ', <span class="badge badge-info">' . (int) $c['info'] . '</span> information(s)' : '');
 ?>
-<header>
+<header class="site-header">
     <h1>Tableau de bord : <?= e($tenant->name()) ?></h1>
-    <p>Connecté en tant que <strong><?= e($user->fullName()) ?></strong> (<em><?= e($user->roleName()) ?></em>)</p>
-    <form method="post" action="/logout">
+    <p class="nav-user">Connecté en tant que <strong><?= e($user->fullName()) ?></strong> (<em><?= e($user->roleName()) ?></em>)</p>
+    <form method="post" action="/logout" class="nav-logout">
         <?= csrf_field() ?>
         <button type="submit">Déconnexion</button>
     </form>
 </header>
-
-<hr>
 
 <section>
     <h2>Vue d'ensemble de l'entreprise</h2>
@@ -48,10 +49,10 @@ $alertLine = static fn (array $c): string => $c['total'] === 0
     <h2>Parc : alertes et suivi</h2>
     <ul>
         <?php if (isset($fleet['maintenance'])): ?>
-            <li>Vidange (tous les 5 000 km) : <strong><?= e($alertLine($fleet['maintenance'])) ?></strong></li>
+            <li>Vidange (tous les 5 000 km) : <strong><?= $alertLine($fleet['maintenance']) ?></strong></li>
         <?php endif; ?>
         <?php if (isset($fleet['compliance'])): ?>
-            <li>Assurances, contrôles techniques et permis : <strong><?= e($alertLine($fleet['compliance'])) ?></strong></li>
+            <li>Assurances, contrôles techniques et permis : <strong><?= $alertLine($fleet['compliance']) ?></strong></li>
         <?php endif; ?>
         <?php if (isset($fleet['maintenance_open'])): ?>
             <li>Maintenances : <strong><?= e($fleet['maintenance_open']['in_progress']) ?></strong> en cours, <strong><?= e($fleet['maintenance_open']['planned']) ?></strong> planifiée(s)</li>
@@ -95,9 +96,9 @@ $alertLine = static fn (array $c): string => $c['total'] === 0
 <section>
     <h2>Finances</h2>
     <ul>
-        <li>Recettes du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['income'])) ?></strong></li>
-        <li>Dépenses du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['expense'])) ?></strong></li>
-        <li>Résultat net du mois en cours : <strong><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['net'])) ?></strong></li>
+        <li>Recettes du mois en cours : <strong class="num"><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['income'])) ?></strong></li>
+        <li>Dépenses du mois en cours : <strong class="num"><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['expense'])) ?></strong></li>
+        <li>Résultat net du mois en cours : <strong class="num"><?= e(\App\Repositories\FinanceRepository::formatDzd((float) $finances['net'])) ?></strong></li>
     </ul>
     <p>
         <a href="/finances">Tableau de bord financier</a>

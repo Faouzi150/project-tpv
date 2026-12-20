@@ -42,23 +42,25 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
 </form>
 
 <?php if ($result['items'] === []): ?>
-    <p><em>Aucun document<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré pour le moment' ?>.</em></p>
+    <p class="empty"><em>Aucun document<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> document(s).</p>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead><tr><th>Nom</th><th>Type</th><th>Rattaché à</th><th>Taille</th><th>Actions</th></tr></thead>
         <tbody>
             <?php foreach ($result['items'] as $d): ?>
                 <tr>
                     <td><strong><a href="/documents/<?= e($d['id']) ?>"><?= e($d['original_name']) ?></a></strong></td>
-                    <td><?= e($docTypes[$d['doc_type']] ?? $d['doc_type']) ?></td>
+                    <td><span class="badge badge-neutral"><?= e($docTypes[$d['doc_type']] ?? $d['doc_type']) ?></span></td>
                     <td><?= e($d['target_label']) ?></td>
-                    <td><?= e($size((int) $d['size_bytes'])) ?></td>
+                    <td class="num"><?= e($size((int) $d['size_bytes'])) ?></td>
                     <td><a href="/documents/<?= e($d['id']) ?>/telecharger">Télécharger</a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

@@ -49,29 +49,32 @@ $hasFilter = implode('', $filters) !== '';
 </form>
 
 <?php if ($result['items'] === []): ?>
-    <p><em>Aucune maintenance<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistrée pour le moment' ?>.</em></p>
+    <p class="empty"><em>Aucune maintenance<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistrée pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> maintenance(s).</p>
+    <div class="table-wrap">
     <table border="1" cellpadding="6" cellspacing="0">
         <thead>
             <tr><th>Bus</th><th>Type</th><th>Début</th><th>Fin</th><th>Bloque le bus</th><th>Kilométrage</th><th>Coût (DZD)</th><th>Statut</th><th>Actions</th></tr>
         </thead>
         <tbody>
             <?php foreach ($result['items'] as $m): ?>
+                <?php $stClass = match ($m['status']) { 'in_progress' => 'badge-warning', 'done' => 'badge-success', 'cancelled' => 'badge-danger', default => 'badge-info' }; ?>
                 <tr>
                     <td><strong><?= e($m['plate_number']) ?></strong></td>
                     <td><?= $m['maintenance_type'] === 'preventive' ? 'Préventive' : 'Corrective' ?></td>
                     <td><?= e($m['start_local']) ?></td>
                     <td><?= $m['end_local'] !== '' ? e($m['end_local']) : '<em>sans fin</em>' ?></td>
                     <td><?= (int) $m['blocks_bus'] === 1 ? 'Oui' : 'Non' ?></td>
-                    <td><?= $m['mileage_km'] !== null ? e(number_format((int) $m['mileage_km'], 0, ',', ' ')) . ' km' : '' ?></td>
-                    <td><?= e(number_format((float) $m['cost'], 2, ',', ' ')) ?></td>
-                    <td><?= e($statusLabels[$m['status']] ?? $m['status']) ?></td>
+                    <td class="num"><?= $m['mileage_km'] !== null ? e(number_format((int) $m['mileage_km'], 0, ',', ' ')) . ' km' : '' ?></td>
+                    <td class="num"><?= e(number_format((float) $m['cost'], 2, ',', ' ')) ?></td>
+                    <td><span class="badge <?= $stClass ?>"><?= e($statusLabels[$m['status']] ?? $m['status']) ?></span></td>
                     <td><a href="/maintenances/<?= e($m['id']) ?>">Ouvrir</a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

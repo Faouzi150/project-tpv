@@ -49,19 +49,21 @@ if ($user->can('maintenance.view') || $user->can('compliance.view') || $user->ca
     $links[] = ['alerts', '/alertes', 'Alertes'];
 }
 ?>
-<header>
-    <nav aria-label="Navigation principale">
+<header class="site-header">
+    <?php /* Tiroir mobile en CSS pur (Lot 8) : la case pilote l'affichage de la navigation ≤760px. */ ?>
+    <input type="checkbox" id="nav-toggle" class="nav-toggle">
+    <label for="nav-toggle" class="nav-toggle-btn">☰ Menu</label>
+    <nav class="main-nav" aria-label="Navigation principale">
         <a href="/dashboard">Tableau de bord</a>
         <?php foreach ($links as [$key, $href, $label]): ?>
-            | <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
         <?php endforeach; ?>
     </nav>
-    <p>
+    <p class="nav-user">
         Connecté en tant que <strong><?= e($user->fullName()) ?></strong> (<?= e($user->roleName()) ?>)
     </p>
-    <form method="post" action="/logout">
+    <form method="post" action="/logout" class="nav-logout">
         <?= csrf_field() ?>
         <button type="submit">Déconnexion</button>
     </form>
 </header>
-<hr>
