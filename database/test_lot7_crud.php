@@ -387,22 +387,26 @@ try {
     // ------------------------------------------------------------- [5] Transaction automatique : maintenance
     echo "\n[5/8] Protection des transactions automatiques (maintenance)...\n";
 
+    // Cycle réel : planification (aucune transaction), correction du coût avant achèvement,
+    // puis complétion -> une seule transaction du montant final. (Une maintenance terminée
+    // n'est plus modifiable : le dépôt le refuse, la correction se fait avant la complétion.)
     $mtA = new MaintenanceRepository($tA);
     $beforeMaint = $ovToday();
     $maintId = $mtA->schedule([
         'bus_id' => $bus1, 'maintenance_type' => 'corrective',
         'starts_at' => $mtA->toUtc("{$today} 09:00"), 'ends_at' => $mtA->toUtc("{$today} 11:00"),
-        'cost' => '2500', 'status' => 'done', 'description' => 'TEST Freins',
+        'cost' => '2500', 'description' => 'TEST Freins',
     ], $adminA);
+    assertTest(($mtA->findOrFail($maintId)['transaction_id'] ?? null) === null, "Maintenance planifiée : aucune transaction créée");
+    assertTest(feq((float) $ovToday()['expense'], (float) $beforeMaint['expense']), "Maintenance planifiée : aucun impact sur les KPIs");
+
+    $mtA->update($maintId, ['cost' => '3000'], $adminA);
+    $mtA->complete($maintId, ['ends_at' => $mtA->toUtc("{$today} 11:00"), 'cost' => '3000'], $adminA);
     $maintRow = $mtA->findOrFail($maintId);
     $txMaintId = (int) ($maintRow['transaction_id'] ?? 0);
     assertTest($txMaintId > 0, "Maintenance terminée : transaction liée créée");
-    assertTest(feq((float) (row('transactions', $txMaintId)['amount'] ?? 0), 2500.0) && (int) (row('transactions', $txMaintId)['category_id'] ?? 0) === $catMaint, "Maintenance : transaction Entretien & Réparations de 2 500,00 DZD");
-    assertTest(feq((float) $ovToday()['expense'], (float) $beforeMaint['expense'] + 2500.0), "Maintenance : dépense comptée une seule fois");
-
-    $mtA->update($maintId, ['cost' => '3000'], $adminA);
-    assertTest(feq((float) (row('transactions', $txMaintId)['amount'] ?? 0), 3000.0), "Maintenance modifiée : la transaction suit (3 000,00 DZD)");
-    assertTest(feq((float) $ovToday()['expense'], (float) $beforeMaint['expense'] + 3000.0), "Maintenance modifiée : aucun double comptage");
+    assertTest(feq((float) (row('transactions', $txMaintId)['amount'] ?? 0), 3000.0) && (int) (row('transactions', $txMaintId)['category_id'] ?? 0) === $catMaint, "Maintenance : transaction Entretien & Réparations du coût final (3 000,00 DZD)");
+    assertTest(feq((float) $ovToday()['expense'], (float) $beforeMaint['expense'] + 3000.0), "Maintenance : dépense comptée une seule fois, aucun double comptage");
 
     $r = send($router, 'GET', "/finances/transactions/{$txMaintId}/modifier");
     assertTest($r['status'] === 302, "Auto (maintenance) : édition directe refusée", d($r));
