@@ -60,9 +60,10 @@ rm -f app/Controllers/DriverAccountController.php \
 ## Comportement
 
 - **Création** : prénom, nom, email (format et unicité **globale** vérifiés), mot de passe
-  (12 caractères minimum, confirmation) et rôle. Les rôles proposés sont ceux seedés pour
-  le scope `company` — **sauf `company_admin`** (impossible de créer un second
-  administrateur depuis cette console). Si le rôle est `driver`, une fiche chauffeur sans
+  (12 caractères minimum, confirmation) et rôle. Les rôles proposés sont les rôles métier
+  seedés (`driver`, `accountant`, `fleet_manager`, `manager`, `dispatcher`) — liste blanche
+  stricte : `company_admin` est exclu (impossible de créer un second administrateur depuis
+  cette console) et les rôles sur mesure éventuels ne sont pas proposés. Si le rôle est `driver`, une fiche chauffeur sans
   compte peut être sélectionnée : elle est rattachée au compte dans la même transaction
   (une fiche déjà rattachée est refusée ; une fiche d’une autre entreprise donne un 404).
 - **Réinitialisation** : nouveau mot de passe + confirmation + case à cocher (contrôlée

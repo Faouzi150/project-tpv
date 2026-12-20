@@ -37,6 +37,13 @@ final class UserAccountService
     /** Rôle qui ne peut jamais être attribué depuis cette console. */
     public const ROLE_FORBIDDEN = 'company_admin';
 
+    /**
+     * Rôles métier seedés (seed_reference.sql, scope 'company') attribuables depuis la console.
+     * Liste blanche stricte : les rôles sur mesure éventuels (la table `roles` est globale,
+     * les suites de tests en créent) ne polluent pas le sélecteur de création.
+     */
+    public const CREATABLE_ROLES = ['driver', 'accountant', 'fleet_manager', 'manager', 'dispatcher'];
+
     private Tenant $tenant;
 
     public function __construct(?Tenant $tenant = null)
@@ -141,12 +148,15 @@ final class UserAccountService
 
         try {
             Database::transaction(function () use ($firstName, $lastName, $email, $plainPassword, $roleCode, $driverId, &$userId): void {
+                if ($roleCode === self::ROLE_FORBIDDEN) {
+                    throw new BusinessRuleException('USER_ACCOUNT_ROLE_FORBIDDEN', 'Impossible de créer un compte administrateur depuis cette console.');
+                }
+                if (!in_array($roleCode, self::CREATABLE_ROLES, true)) {
+                    throw new BusinessRuleException('USER_ACCOUNT_ROLE_INVALID', 'Rôle inconnu pour cette entreprise.');
+                }
                 $role = Database::selectOne("SELECT id FROM roles WHERE code = ? AND scope = 'company' LIMIT 1", [$roleCode]);
                 if ($role === null) {
                     throw new BusinessRuleException('USER_ACCOUNT_ROLE_INVALID', 'Rôle inconnu pour cette entreprise.');
-                }
-                if ($roleCode === self::ROLE_FORBIDDEN) {
-                    throw new BusinessRuleException('USER_ACCOUNT_ROLE_FORBIDDEN', 'Impossible de créer un compte administrateur depuis cette console.');
                 }
                 if (Database::selectOne('SELECT id FROM users WHERE email = ? LIMIT 1', [$email]) !== null) {
                     throw new BusinessRuleException('USER_ACCOUNT_EMAIL_TAKEN', 'Cette adresse email est déjà utilisée par un autre compte.');

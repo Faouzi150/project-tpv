@@ -380,6 +380,10 @@ try {
     $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => $emailBogusRole, 'role' => 'bogus']);
     assertTest($r['status'] === 422, "Rôle inexistant : refusé (422)", d($r));
 
+    $customRoleCode = (string) (Database::selectOne('SELECT code FROM roles WHERE id = ?', [$viewerRoleId])['code'] ?? '');
+    $r = send($router, 'POST', '/utilisateurs', [...$base, 'email' => "test-custom-role.{$sfx}@exemple.dz", 'role' => $customRoleCode]);
+    assertTest($r['status'] === 422, "Rôle sur mesure hors liste métier : refusé (422)", d($r));
+
     $r = send($router, 'POST', '/utilisateurs', [...$base, 'role' => 'driver', 'driver_id' => 'abc']);
     assertTest($r['status'] === 422, "Fiche chauffeur non entière : refusée (422)", d($r));
 
