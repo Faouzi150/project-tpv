@@ -41,7 +41,7 @@
     /* Saisie : placeholder, curseur, états désactivés */
     --ds-placeholder: #475569;          /* Placeholder sur champ clair : 7.6:1 sur blanc */
     --ds-input-bg: rgba(255, 255, 255, 0.92);
-    --ds-input-border: rgba(15, 23, 42, 0.30);
+    --ds-input-border: #64748b;         /* Bordure visible : 4.76:1 sur blanc (WCAG AA >= 3:1) */
     --ds-disabled-bg: #e2e8f0;
     --ds-disabled-text: #475569;
 
@@ -1172,7 +1172,12 @@ fieldset a,
 .ds-nav a,
 .ds-table-wrap a,
 .ds-form a,
-.ds-fieldset a {
+.ds-fieldset a,
+.empty a,
+.ds-flash a,
+.confirm a,
+p[role="status"] a,
+p[role="alert"] a {
     color: var(--ds-link-light);
     text-decoration: underline;
     text-underline-offset: 3px;
