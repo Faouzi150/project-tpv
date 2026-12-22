@@ -23,8 +23,8 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
         'variant' => 'primary',
         'icon' => '➕',
     ]) : '') .
-    '<p style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--ds-text-muted);">
-        Les départs récurrents se génèrent depuis un <a href="/services" style="color: var(--ds-accent);">service 🕒</a>.
+    '<p class="ds-mt-1 ds-text-sm">
+        Les départs récurrents se génèrent depuis un <a href="/services">service 🕒</a>.
     </p>',
 ], null) ?>
 

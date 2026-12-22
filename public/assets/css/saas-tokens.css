@@ -26,6 +26,11 @@
     /* Textes */
     --text: #17202b;
     --text-muted: #5b6b7c;
+    /* Saisie : placeholder, curseur, états désactivés (contraste WCAG AA ≥ 4.5:1 sur blanc) */
+    --placeholder: #475569;
+    --disabled-bg: #e2e8f0;
+    --disabled-text: #475569;
+    --disabled-border: #94a3b8;
 
     /* Accent principal */
     --accent: #1f6feb;
@@ -122,10 +127,16 @@ svg {
 
 code {
     font-size: 0.85em;
+    color: var(--text);
     background: var(--surface-2);
     border-radius: var(--radius-sm);
     padding: 0.1em 0.35em;
     overflow-wrap: anywhere;
+}
+
+::selection {
+    background: var(--accent-dark);
+    color: #fff;
 }
 
 /* ------------------------------------------------------------------ messages flash */
@@ -166,6 +177,7 @@ p[role="status"][data-type="warning"] {
     align-items: center;
     gap: var(--space-2) var(--space-4);
     background: var(--surface);
+    color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
@@ -239,6 +251,7 @@ p[role="status"][data-type="warning"] {
 
 section {
     background: var(--surface);
+    color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
@@ -258,6 +271,7 @@ section h2 {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+    color: var(--text);
     margin: var(--space-3) 0;
 }
 
@@ -273,10 +287,12 @@ td {
     padding: var(--space-2) var(--space-3);
     text-align: left;
     vertical-align: top;
+    color: var(--text);
 }
 
 thead th {
     background: var(--surface-2);
+    color: var(--text);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -368,6 +384,16 @@ textarea {
     padding: var(--space-2) var(--space-3);
     min-height: 40px;
     max-width: 100%;
+    caret-color: var(--text);
+    /* Évite l'inversion automatique (texte blanc sur fond blanc) en mode sombre du navigateur */
+    color-scheme: light;
+}
+
+/* Placeholder : gris foncé lisible (7.6:1 sur blanc), jamais en opacité réduite */
+input::placeholder,
+textarea::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
 }
 
 input:focus,
@@ -378,7 +404,69 @@ textarea:focus {
     border-color: var(--accent);
 }
 
-input[type="checkbox"] {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* Listes déroulantes : options toujours en texte sombre sur fond clair */
+select option,
+select optgroup {
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* États désactivés / lecture seule : visibles, curseur explicite */
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+    border-color: var(--disabled-border);
+    cursor: not-allowed;
+}
+
+input:read-only,
+textarea:read-only {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+/* Remplissage automatique du navigateur : fond clair + texte sombre garantis */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+    caret-color: var(--text);
+}
+
+/* Sélecteur de fichier : bouton lisible (texte sombre sur fond teinté) */
+input[type="file"] {
+    color: var(--text);
+}
+
+input[type="file"]::file-selector-button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-1) var(--space-3);
+    margin-right: var(--space-3);
+    min-height: 36px;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: var(--border);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
     min-height: 0;
     width: 1.1rem;
     height: 1.1rem;
@@ -404,23 +492,61 @@ input[type="submit"]:hover {
     background: var(--accent-dark);
 }
 
+button:focus-visible,
+input[type="submit"]:focus-visible {
+    outline: 2px solid var(--accent-dark);
+    outline-offset: 2px;
+}
+
+button:disabled,
+input[type="submit"]:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+    border-color: var(--disabled-border);
+    cursor: not-allowed;
+}
+
 fieldset {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+    color: var(--text);
     padding: var(--space-4);
     margin: 0 0 var(--space-6);
 }
 
 legend {
     font-weight: 700;
+    color: var(--text);
     padding: 0 var(--space-2);
 }
 
-/* Erreurs de formulaire (remplace les anciens style="color: red" bloqués par la CSP) */
+/* Erreurs de formulaire (remplace les anciens style="color: red" bloqués par la CSP).
+   Fond teinté + texte sombre : lisible sur fond clair comme sur fond sombre. */
 .field-error {
     color: var(--danger);
+    background: var(--danger-bg);
     font-weight: 600;
+    padding: 0.1em 0.45em;
+    border-radius: var(--radius-sm);
+}
+
+span[role="alert"] {
+    color: var(--danger);
+    background: var(--danger-bg);
+    font-weight: 600;
+    padding: 0.1em 0.45em;
+    border-radius: var(--radius-sm);
+}
+
+p[role="alert"] {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    color: var(--text);
+    padding: var(--space-3) var(--space-4);
+    margin-top: var(--space-4);
 }
 
 .form-error {
@@ -444,6 +570,7 @@ legend {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--danger-bg);
+    color: var(--text);
     font-weight: 500;
     cursor: pointer;
 }

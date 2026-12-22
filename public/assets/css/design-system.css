@@ -27,12 +27,23 @@
     --ds-shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.30);
 
     /* ========================================================================
-       2. Couleurs de texte
+       2. Couleurs de texte (contraste WCAG 2.2 AA ≥ 4.5:1 vérifié)
        ======================================================================== */
-    --ds-text-inverse: #ffffff;         /* Texte sur fond sombre (body) - reste blanc */
-    --ds-text-muted: #000000;           /* Texte secondaire sur fond sombre */
-    --ds-text-glass: #6f6868;           /* Texte sur surface verre - NOIR PUR */
-    --ds-text-glass-muted: #333333;     /* Texte secondaire sur verre - gris foncé */
+    --ds-text-inverse: #ffffff;         /* Texte sur fond sombre (body) : 17.8:1 sur #0f172a */
+    --ds-text-muted: #cbd5e1;           /* Texte secondaire sur fond sombre : 7.7:1 sur #312e81 */
+    --ds-text-glass: #0f172a;           /* Texte sur surface verre : 5.6:1 sur verre 0.52 */
+    --ds-text-glass-muted: #1e293b;     /* Texte secondaire sur verre : 4.6:1 sur verre 0.52 */
+
+    /* Liens selon le fond : clair sur sombre, foncé sur clair/verre */
+    --ds-link: #93c5fd;                 /* Lien sur fond sombre : 6.3:1 sur #312e81 */
+    --ds-link-light: #1d4ed8;           /* Lien sur fond clair : 6.7:1 sur blanc */
+
+    /* Saisie : placeholder, curseur, états désactivés */
+    --ds-placeholder: #475569;          /* Placeholder sur champ clair : 7.6:1 sur blanc */
+    --ds-input-bg: rgba(255, 255, 255, 0.92);
+    --ds-input-border: rgba(15, 23, 42, 0.30);
+    --ds-disabled-bg: #e2e8f0;
+    --ds-disabled-text: #475569;
 
     /* ========================================================================
        3. Accent principal (actions)
@@ -44,26 +55,43 @@
 
     /* ========================================================================
        4. États sémantiques
+       Les fonds translucides sur verre ne permettent pas un contraste AA
+       avec un texte coloré : badges et alertes utilisent donc des fonds
+       teintés opaques + texte sombre (6:1 à 8:1 vérifiés).
        ======================================================================== */
-    --ds-success-text: #15803d;
-    --ds-success-bg: rgba(34, 197, 94, 0.12);
-    --ds-success-border: rgba(34, 197, 94, 0.35);
+    --ds-success-text: #14532d;
+    --ds-success-bg: #dcfce7;
+    --ds-success-border: #86efac;
 
-    --ds-warning-text: #b45309;
-    --ds-warning-bg: rgba(251, 191, 36, 0.12);
-    --ds-warning-border: rgba(251, 191, 36, 0.35);
+    --ds-warning-text: #78350f;
+    --ds-warning-bg: #fef3c7;
+    --ds-warning-border: #fcd34d;
 
-    --ds-danger-text: #dc2626;
-    --ds-danger-bg: rgba(239, 68, 68, 0.12);
-    --ds-danger-border: rgba(239, 68, 68, 0.35);
+    --ds-danger-text: #7f1d1d;
+    --ds-danger-bg: #fee2e2;
+    --ds-danger-border: #fca5a5;
 
-    --ds-info-text: #2563eb;
-    --ds-info-bg: rgba(37, 99, 235, 0.12);
-    --ds-info-border: rgba(37, 99, 235, 0.35);
+    --ds-info-text: #1e3a8a;
+    --ds-info-bg: #dbeafe;
+    --ds-info-border: #93c5fd;
 
-    --ds-neutral-text: #64748b;
-    --ds-neutral-bg: rgba(148, 163, 184, 0.10);
-    --ds-neutral-border: rgba(148, 163, 184, 0.25);
+    --ds-neutral-text: #334155;
+    --ds-neutral-bg: #e2e8f0;
+    --ds-neutral-border: #cbd5e1;
+
+    --ds-system-text: #4c1d95;
+    --ds-system-bg: #ede9fe;
+    --ds-system-border: #c4b5fd;
+
+    --ds-auto-text: #134e4a;
+    --ds-auto-bg: #ccfbf1;
+    --ds-auto-border: #5eead4;
+
+    /* Couleurs vives conservées pour bordures, icônes et fonds de boutons */
+    --ds-success-solid: #15803d;
+    --ds-warning-solid: #b45309;
+    --ds-danger-solid: #dc2626;
+    --ds-info-solid: #2563eb;
 
     /* ========================================================================
        5. Formes & rythme
@@ -140,7 +168,7 @@ main {
 }
 
 a {
-    color: var(--ds-accent);
+    color: var(--ds-link);
     text-decoration: none;
 }
 
@@ -153,6 +181,10 @@ a:focus-visible {
 
 /* ============================================================================
    Typographie
+   Les titres et paragraphes héritent de la couleur du fond parent :
+   blanc sur le dégradé sombre du body, sombre sur les surfaces claires
+   (section, en-tête, tableaux, cartes verre). Aucune couleur forcée ici
+   pour éviter tout texte blanc sur fond blanc.
    ============================================================================ */
 h1,
 h2,
@@ -160,7 +192,6 @@ h3,
 h4,
 h5,
 h6 {
-    color: var(--ds-text-inverse);
     font-weight: var(--ds-font-weight-semibold);
     line-height: 1.3;
     margin-top: 0;
@@ -182,19 +213,32 @@ h3 {
 }
 
 p {
-    color: var(--ds-text-inverse);
     margin: var(--ds-space-2) 0;
-    opacity: 0.95;
 }
 
 .ds-text-muted {
     color: var(--ds-text-muted);
-    opacity: 0.9;
+}
+
+/* Texte atténué à l'intérieur des surfaces claires (verre, sections) */
+.ds-card .ds-text-muted,
+.ds-empty .ds-text-muted,
+.ds-metric .ds-text-muted,
+.ds-nav .ds-text-muted,
+.ds-table-wrap .ds-text-muted,
+.ds-form .ds-text-muted,
+section .ds-text-muted,
+.site-header .ds-text-muted,
+.table-wrap .ds-text-muted,
+fieldset .ds-text-muted {
+    color: var(--ds-text-glass-muted);
+}
+
 /* ============================================================================
    Liens & navigation
    ============================================================================ */
 .ds-nav-link {
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     font-weight: var(--ds-font-weight-medium);
     padding: var(--ds-space-1) var(--ds-space-2);
     border-radius: var(--ds-radius-sm);
@@ -204,7 +248,7 @@ p {
 
 .ds-nav-link:hover,
 .ds-nav-link:focus-visible {
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.35);
     text-decoration: none;
     outline: 2px solid var(--ds-accent);
     outline-offset: 2px;
@@ -212,8 +256,10 @@ p {
 
 .ds-nav-link-active {
     background: var(--ds-accent-glass);
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     font-weight: var(--ds-font-weight-semibold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* ============================================================================
@@ -276,15 +322,59 @@ p {
     border-color: rgba(255, 255, 255, 0.45);
 }
 
+/* Bouton secondaire sur surface claire (verre, section, tableau) :
+   texte sombre sur fond teinté sombre pour rester lisible. */
+.ds-card .ds-btn-secondary,
+.ds-empty .ds-btn-secondary,
+.ds-metric .ds-btn-secondary,
+.ds-nav .ds-btn-secondary,
+.ds-table .ds-btn-secondary,
+.ds-table-wrap .ds-btn-secondary,
+.ds-form .ds-btn-secondary,
+section .ds-btn-secondary,
+.site-header .ds-btn-secondary,
+.table-wrap .ds-btn-secondary,
+fieldset .ds-btn-secondary {
+    color: var(--ds-text-glass);
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(15, 23, 42, 0.30);
+}
+
+.ds-card .ds-btn-secondary:hover,
+.ds-empty .ds-btn-secondary:hover,
+.ds-metric .ds-btn-secondary:hover,
+.ds-nav .ds-btn-secondary:hover,
+.ds-table .ds-btn-secondary:hover,
+.ds-table-wrap .ds-btn-secondary:hover,
+.ds-form .ds-btn-secondary:hover,
+section .ds-btn-secondary:hover,
+.site-header .ds-btn-secondary:hover,
+.table-wrap .ds-btn-secondary:hover,
+fieldset .ds-btn-secondary:hover {
+    background: rgba(15, 23, 42, 0.12);
+    border-color: rgba(15, 23, 42, 0.45);
+}
+
 .ds-btn-danger {
     color: #ffffff;
-    background: var(--ds-danger-text);
-    border-color: var(--ds-danger-text);
+    background: var(--ds-danger-solid);
+    border-color: var(--ds-danger-solid);
 }
 
 .ds-btn-danger:hover {
     background: #b91c1c;
     border-color: #b91c1c;
+}
+
+/* États désactivés : fond gris + texte sombre, curseur explicite */
+.ds-btn:disabled,
+.ds-btn[aria-disabled="true"] {
+    background: var(--ds-disabled-bg);
+    color: var(--ds-disabled-text);
+    border-color: var(--ds-disabled-border);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .ds-btn-sm {
@@ -300,16 +390,163 @@ p {
     padding: var(--ds-space-1);
     min-height: auto;
     min-width: auto;
-    color: var(--ds-text-inverse);
-    opacity: 0.8;
+    /* Hérite de la couleur du bouton parent (blanc sur fond coloré,
+       sombre sur bouton secondaire clair) pour rester toujours lisible */
+    color: inherit;
+    opacity: 1;
 }
 
 .ds-btn-icon:hover {
     background: rgba(255, 255, 255, 0.10);
-    opacity: 1;
     border-radius: var(--ds-radius-sm);
 }
+/* ============================================================================
+   Carte verre (ds-card) — surface claire : texte sombre hérité
+   ============================================================================ */
+.ds-card,
+.ds-card-soft {
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    box-shadow: var(--ds-shadow-sm);
+    padding: var(--ds-space-4);
+    margin: var(--ds-space-4) 0;
+    color: var(--ds-text-glass);
+    animation: dsFadeIn var(--ds-transition) ease forwards;
 }
+
+.ds-card-soft {
+    background: var(--ds-glass-soft);
+    backdrop-filter: var(--ds-glass-blur-soft);
+}
+
+.ds-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-1) var(--ds-space-2);
+    margin-bottom: var(--ds-space-3);
+}
+
+.ds-card-body {
+    color: var(--ds-text-glass);
+}
+
+/* ============================================================================
+   Badges d'état (ds-badge) — fonds teintés opaques + texte sombre
+   ============================================================================ */
+.ds-badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: var(--ds-font-weight-semibold);
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.ds-badge-success {
+    color: var(--ds-success-text);
+    background: var(--ds-success-bg);
+    border-color: var(--ds-success-border);
+}
+
+.ds-badge-warning {
+    color: var(--ds-warning-text);
+    background: var(--ds-warning-bg);
+    border-color: var(--ds-warning-border);
+}
+
+.ds-badge-danger,
+.ds-badge-critical {
+    color: var(--ds-danger-text);
+    background: var(--ds-danger-bg);
+    border-color: var(--ds-danger-border);
+}
+
+.ds-badge-info {
+    color: var(--ds-info-text);
+    background: var(--ds-info-bg);
+    border-color: var(--ds-info-border);
+}
+
+.ds-badge-neutral {
+    color: var(--ds-neutral-text);
+    background: var(--ds-neutral-bg);
+    border-color: var(--ds-neutral-border);
+}
+
+.ds-badge-system {
+    color: var(--ds-system-text);
+    background: var(--ds-system-bg);
+    border-color: var(--ds-system-border);
+}
+
+.ds-badge-auto {
+    color: var(--ds-auto-text);
+    background: var(--ds-auto-bg);
+    border-color: var(--ds-auto-border);
+}
+
+/* ============================================================================
+   Champ de saisie (ds-input) — texte sombre sur fond clair, curseur visible
+   ============================================================================ */
+.ds-input {
+    width: 100%;
+    font: inherit;
+    font-size: var(--ds-font-size-base);
+    color: var(--ds-text-glass);
+    background: var(--ds-input-bg);
+    border: 1px solid var(--ds-input-border);
+    border-radius: var(--ds-radius-sm);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    min-height: var(--ds-touch-target);
+    caret-color: var(--ds-text-glass);
+    color-scheme: light;
+    transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast);
+}
+
+.ds-input::placeholder {
+    color: var(--ds-placeholder);
+    opacity: 1;
+}
+
+.ds-input:focus {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 1px;
+    border-color: var(--ds-accent);
+}
+
+.ds-input:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 1px;
+}
+
+/* Champ avec icône de guidage : place réservée à gauche */
+.ds-input-group:has(.ds-input-icon) .ds-input {
+    padding-left: 2.75rem;
+}
+
+.ds-input:disabled {
+    background: var(--ds-disabled-bg);
+    color: var(--ds-disabled-text);
+    border-color: var(--ds-disabled-border);
+    cursor: not-allowed;
+}
+
+.ds-input:read-only {
+    background: rgba(255, 255, 255, 0.60);
+    color: var(--ds-text-glass);
+}
+
+.ds-input:-webkit-autofill {
+    -webkit-text-fill-color: var(--ds-text-glass);
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    caret-color: var(--ds-text-glass);
+}
+
 /* ============================================================================
    Alertes flash
    ============================================================================ */
@@ -406,7 +643,7 @@ p {
 }
 
 .ds-empty p {
-    color: var(--ds-text-muted);
+    color: var(--ds-text-glass-muted);
     margin: 0 0 var(--ds-space-4) 0;
     max-width: 32rem;
 }
@@ -435,13 +672,15 @@ p {
 .ds-metric-value {
     font-size: var(--ds-font-size-2xl);
     font-weight: var(--ds-font-weight-bold);
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     line-height: 1.2;
 }
 
 .ds-metric-label {
     font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-muted);
+    color: var(--ds-text-glass-muted);
+}
+
 /* ============================================================================
    Tableaux allégés
    ============================================================================ */
@@ -485,7 +724,8 @@ p {
 }
 
 .ds-table thead th {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--ds-text-glass);
     font-weight: var(--ds-font-weight-semibold);
     text-transform: none;
     letter-spacing: 0.02em;
@@ -530,7 +770,7 @@ p {
 .ds-nav-brand {
     font-size: var(--ds-font-size-xl);
     font-weight: var(--ds-font-weight-bold);
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     display: flex;
     align-items: center;
     gap: var(--ds-space-1);
@@ -549,7 +789,7 @@ p {
 }
 
 .ds-nav-user {
-    color: var(--ds-text-muted);
+    color: var(--ds-text-glass-muted);
     font-size: var(--ds-font-size-sm);
     margin-left: auto;
     white-space: nowrap;
@@ -578,22 +818,25 @@ p {
 
 .ds-form legend {
     font-weight: var(--ds-font-weight-semibold);
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     padding: 0 var(--ds-space-2);
     font-size: var(--ds-font-size-lg);
 }
 
 .ds-form .field-error {
     color: var(--ds-danger-text);
+    background: var(--ds-danger-bg);
     font-weight: var(--ds-font-weight-semibold);
     font-size: var(--ds-font-size-sm);
     display: block;
     margin-top: var(--ds-space-1);
+    padding: 0.1em 0.45em;
+    border-radius: var(--ds-radius-sm);
 }
 
 .ds-form .form-error {
     border: 1px solid var(--ds-danger-border);
-    border-left: 4px solid var(--ds-danger-text);
+    border-left: 4px solid var(--ds-danger-solid);
     border-radius: var(--ds-radius-sm);
     background: var(--ds-danger-bg);
     color: var(--ds-text-glass);
@@ -762,7 +1005,7 @@ p {
 
 .ds-legend {
     font-weight: var(--ds-font-weight-semibold);
-    color: var(--ds-text-inverse);
+    color: var(--ds-text-glass);
     padding: 0 var(--ds-space-2);
     font-size: var(--ds-font-size-lg);
 }
@@ -799,23 +1042,41 @@ p {
     font: inherit;
     font-size: var(--ds-font-size-base);
     color: var(--ds-text-glass);
-    background: rgba(255, 255, 255, 0.90);
-    border: 1px solid rgba(255, 255, 255, 0.50);
+    background: var(--ds-input-bg);
+    border: 1px solid var(--ds-input-border);
     border-radius: var(--ds-radius-sm);
     padding: var(--ds-space-2) var(--ds-space-3);
     min-height: var(--ds-touch-target);
     cursor: pointer;
+    caret-color: var(--ds-text-glass);
+    color-scheme: light;
     transition: border-color var(--ds-transition-fast);
 }
 
 .ds-select:focus {
-    outline: none;
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 1px;
     border-color: var(--ds-accent);
 }
-    margin-top: 0.25rem;
+
+.ds-select:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 1px;
 }
-.ds-flex-label {
-.ds-text-sm { font-size: 0.875rem; }
+
+.ds-select:disabled {
+    background: var(--ds-disabled-bg);
+    color: var(--ds-disabled-text);
+    border-color: var(--ds-disabled-border);
+    cursor: not-allowed;
+}
+
+.ds-select option,
+.ds-select optgroup {
+    background: #ffffff;
+    color: var(--ds-text-glass);
+}
+
 .ds-flex-label {
     display: flex;
     align-items: center;
@@ -832,20 +1093,23 @@ p {
 
 .ds-list-item-sm { margin-bottom: 0.5rem; }
 
-.ds-card-subtitle { margin: 0.25rem 0 0 0; color: var(--ds-text-muted); font-size: var(--ds-font-size-sm); }
+.ds-card-subtitle { margin: 0.25rem 0 0 0; color: var(--ds-text-glass-muted); font-size: var(--ds-font-size-sm); }
 
 .ds-flash-icon { flex-shrink: 0; font-size: var(--ds-font-size-lg); }
 
 .ds-input-group { position: relative; display: flex; align-items: center; margin-bottom: var(--ds-space-3); width: 100%; }
 
-.ds-input-icon { position: absolute; left: var(--ds-space-3); color: var(--ds-text-muted); font-size: var(--ds-font-size-lg); pointer-events: none; z-index: 2; }
+.ds-input-icon { position: absolute; left: var(--ds-space-3); color: var(--ds-text-glass-muted); font-size: var(--ds-font-size-lg); pointer-events: none; z-index: 2; }
 
-.ds-label { display: inline-block; margin: 0 0 var(--ds-space-1) 0; font-weight: var(--ds-font-weight-semibold); color: var(--ds-text-inverse); font-size: var(--ds-font-size-sm); }
+.ds-label { display: inline-block; margin: 0 0 var(--ds-space-1) 0; font-weight: var(--ds-font-weight-semibold); color: var(--ds-text-glass); font-size: var(--ds-font-size-sm); }
 
 .ds-btn-block { width: 100%; }
 
 /* ============================================================================
-   Texte NOIR sur toutes les surfaces verre (surclasse l'héritage body blanc)
+   Surfaces claires : texte sombre hérité (sans !important)
+   Les surfaces verre et les sections blanches définissent une couleur
+   sombre ; tous leurs descendants héritent automatiquement. Les liens,
+   badges, boutons et alertes gardent leurs propres couleurs (voir ci-dessous).
    ============================================================================ */
 .ds-card,
 .ds-card-soft,
@@ -853,129 +1117,166 @@ p {
 .ds-metric,
 .ds-nav,
 .ds-form fieldset,
-.ds-section,
+.ds-fieldset,
 .ds-table-wrap,
-.ds-table,
 .ds-table-alerts,
 .ds-flash,
-.ds-input,
-.ds-select,
-label {
+section,
+.site-header,
+.table-wrap,
+fieldset {
     color: var(--ds-text-glass);
 }
 
-/* Titres et paragraphes à l'intérieur des surfaces verre */
-.ds-card h1,
-.ds-card h2,
-.ds-card h3,
-.ds-card h4,
-.ds-card h5,
-.ds-card h6,
-.ds-empty h1,
-.ds-empty h2,
-.ds-empty h3,
-.ds-metric h1,
-.ds-metric h2,
-.ds-metric h3,
-.ds-nav h1,
-.ds-nav h2,
-.ds-nav h3,
-.ds-section h1,
-.ds-section h2,
-.ds-section h3,
-.ds-table th,
-.ds-table td,
-.ds-form legend {
+/* Titres, paragraphes et listes sur surfaces claires */
+.ds-card h1, .ds-card h2, .ds-card h3, .ds-card h4, .ds-card h5, .ds-card h6,
+.ds-empty h1, .ds-empty h2, .ds-empty h3,
+.ds-metric h1, .ds-metric h2, .ds-metric h3,
+.ds-nav h1, .ds-nav h2, .ds-nav h3,
+.ds-table th, .ds-table td,
+.ds-form legend,
+section h1, section h2, section h3, section h4, section h5, section h6,
+section p, section li,
+.site-header h1, .site-header p,
+.table-wrap h1, .table-wrap h2, .table-wrap h3, .table-wrap p,
+fieldset h1, fieldset h2, fieldset h3, fieldset p, fieldset li {
     color: var(--ds-text-glass);
 }
 
-/* Valeurs et libellés des métriques */
-.ds-metric-value,
-.ds-metric-label {
-    color: var(--ds-text-glass);
-}
-
-/* Labels de formulaire */
-.ds-label {
+/* Labels sur surfaces claires (les labels sur fond sombre restent blancs) */
+section label,
+.site-header label,
+.table-wrap label,
+fieldset label,
+.ds-card label,
+.ds-empty label,
+.ds-metric label,
+.ds-nav label,
+.ds-table-wrap label,
+.ds-form label,
+.ds-fieldset label {
     color: var(--ds-text-glass);
 }
 
 /* ============================================================================
-   TEXTE NOIR ABSOLU sur tout le contenu des surfaces verre
-   Surcharge systématique de la couleur blanche héritée du body
+   Liens selon le fond (contraste AA vérifié)
+   - Sur fond sombre (body) : bleu clair souligné au survol
+   - Sur fond clair / verre : bleu foncé ou marine souligné
    ============================================================================ */
-.ds-card *,
-.ds-card-soft *,
-.ds-empty *,
-.ds-metric *,
-.ds-nav *,
-.ds-form *,
-.ds-section *,
-.ds-table-wrap *,
-.ds-table *,
-.ds-table-alerts *,
-.ds-flash *,
-.ds-input *,
-.ds-select * {
-    color: #000000 !important;
+section a,
+.site-header a,
+.table-wrap a,
+fieldset a,
+.ds-empty a,
+.ds-metric a,
+.ds-nav a,
+.ds-table-wrap a,
+.ds-form a,
+.ds-fieldset a {
+    color: var(--ds-link-light);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* Surcharge spécifique pour les éléments qui pourraient échapper */
-.ds-card,
-.ds-card-soft,
-.ds-empty,
-.ds-metric,
-.ds-nav,
-.ds-form,
-.ds-section,
-.ds-table-wrap,
-.ds-table,
-.ds-table-alerts,
-.ds-flash {
-    color: #000000 !important;
-}
-
-/* ============================================================================
-   Texte NOIR forcé sur TOUS les éléments texte à l'intérieur des surfaces verre
-   Surcharge la couleur blanche du body pour les paragraphes, listes, liens, etc.
-   ============================================================================ */
-.ds-card p,
-.ds-card li,
-.ds-card span,
-.ds-card strong,
 .ds-card a,
-.ds-card .num,
-.ds-card em,
-.ds-card small,
-.ds-empty p,
-.ds-empty li,
-.ds-empty span,
-.ds-empty strong,
-.ds-metric-value,
-.ds-metric-label,
-.ds-section p,
-.ds-section li,
-.ds-section span,
-.ds-section strong,
-.ds-form p,
-.ds-form li,
-.ds-form span,
-.ds-form strong,
-.ds-nav p,
-.ds-nav span,
-.ds-table td,
-.ds-table th,
-.ds-table-alerts td,
-.ds-table-alerts th,
-.ds-flash p,
-.ds-flash span,
-.key-metric p,
-.key-metric span {
-    color: var(--ds-text-glass) !important;
+.ds-table a,
+.ds-table-alerts a {
+    color: var(--ds-text-glass);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* Surcharge spécifique pour les montants .num dans les cartes */
-.ds-card .num,
-.ds-table .num {
-    color: var(--ds-text-glass) !important;
+.ds-card a:hover,
+.ds-card a:focus-visible,
+.ds-table a:hover,
+.ds-table a:focus-visible,
+.ds-table-alerts a:hover,
+.ds-table-alerts a:focus-visible {
+    color: var(--ds-link-light);
+}
+
+/* Navigation principale (en-tête blanc) */
+.main-nav a {
+    color: var(--ds-link-light);
+}
+
+.main-nav a[aria-current="page"] {
+    color: var(--ds-text-glass);
+}
+
+/* Résumé repliable (details/summary) selon le fond */
+details summary {
+    color: var(--ds-link);
+}
+
+section details summary,
+.site-header details summary,
+.table-wrap details summary,
+fieldset details summary,
+.ds-card details summary,
+.ds-table details summary {
+    color: var(--ds-link-light);
+}
+
+/* ============================================================================
+   Formulaires : champs classiques (sans classe ds-) dans tous les contextes
+   Les champs ont un fond clair : texte, placeholder et curseur sombres.
+   ============================================================================ */
+form input,
+form select,
+form textarea {
+    color: var(--ds-text-glass);
+    background: var(--ds-input-bg);
+    border-color: var(--ds-input-border);
+    caret-color: var(--ds-text-glass);
+    color-scheme: light;
+}
+
+form input::placeholder,
+form textarea::placeholder {
+    color: var(--ds-placeholder);
+    opacity: 1;
+}
+
+form input:disabled,
+form select:disabled,
+form textarea:disabled {
+    background: var(--ds-disabled-bg);
+    color: var(--ds-disabled-text);
+    border-color: var(--ds-disabled-border);
+    cursor: not-allowed;
+}
+
+form select option,
+form select optgroup {
+    background: #ffffff;
+    color: var(--ds-text-glass);
+}
+
+form input[type="file"]::file-selector-button {
+    color: var(--ds-text-glass);
+    background: rgba(15, 23, 42, 0.06);
+    border-color: var(--ds-input-border);
+}
+
+/* Cases à cocher et boutons radio : fond natif conservé */
+form input[type="checkbox"],
+form input[type="radio"] {
+    background: transparent;
+}
+
+/* Graphiques SVG (graphiques financiers) : libellés toujours sombres */
+svg text {
+    fill: var(--ds-text-glass);
+}
+
+/* Focus visible global (anneau accent, contraste ≥ 3:1) */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
 }
