@@ -53,14 +53,17 @@ foreach ($byCategory as $c) {
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'finances', 'user' => $user], null) ?>
 
-<h1>Finances</h1>
-
-<p>
-    <?php if ($can['view']): ?>| <a href="/finances/transactions">Transactions</a><?php endif; ?>
-    <?php if ($can['view']): ?>| <a href="/finances/categories">Catégories</a><?php endif; ?>
-    <?php if ($can['create']): ?>| <a href="/finances/transactions/nouvelle">Nouvelle transaction</a><?php endif; ?>
-    <?php if ($user->roleCode() === 'company_admin'): ?>| <a href="/utilisateurs?role=accountant">Utilisateurs comptables</a><?php endif; ?>
-</p>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Finances 💰',
+    'icon' => '💰',
+    'content' =>
+    '<p>' .
+    ($can['view'] ? '<a href="/finances/transactions">📋 Transactions</a> | ' : '') .
+    ($can['view'] ? '<a href="/finances/categories">📂 Catégories</a> | ' : '') .
+    ($can['create'] ? '<a href="/finances/transactions/nouveau" class="ds-btn ds-btn-primary">+ Nouvelle transaction 💵</a> | ' : '') .
+    ($user->roleCode() === 'company_admin' ? '<a href="/utilisateurs?role=accountant">👥 Utilisateurs comptables</a> | ' : '') .
+    '</p>',
+], null) ?>
 
 <form method="get" action="/finances">
     <p>
@@ -132,7 +135,7 @@ foreach ($byCategory as $c) {
             <?php $w = $maxByType[$c['type']] > 0 ? round((float) $c['amount'] / $maxByType[$c['type']] * 160, 1) : 0.0; ?>
             <tr>
                 <td><?= e($c['name']) ?></td>
-                <td><span class="badge <?= $c['type'] === 'income' ? 'badge-success' : 'badge-danger' ?>"><?= $c['type'] === 'income' ? 'Recette' : 'Dépense' ?></span></td>
+                <td><span class="ds-badge ds-badge-<?= $c['type'] === 'income' ? 'success' : 'danger' ?>"><?= $c['type'] === 'income' ? 'Recette' : 'Dépense' ?></span></td>
                 <td class="num"><?= e(FinanceRepository::formatDzd((float) $c['amount'])) ?></td>
                 <td class="num"><?= e((int) $c['tx_count']) ?></td>
                 <td class="num"><?= e(FinanceRepository::formatMargin($c['share_pct'])) ?></td>

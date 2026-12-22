@@ -13,7 +13,11 @@ $err = static fn (string $key): string => isset($errors[$key]) ? '<br><span role
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'routes', 'user' => $user], null) ?>
 
-<h1><?= $mode === 'create' ? 'Nouvelle ligne' : 'Modifier la ligne' ?></h1>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => $mode === 'create' ? 'Nouvelle ligne 🛣️' : 'Modifier la ligne 🛣️',
+    'icon' => '🛣️',
+    'content' => '',
+], null) ?>
 
 <?php if (isset($errors['_global'])): ?>
     <p role="alert"><strong>Erreur :</strong> <?= e($errors['_global']) ?></p>

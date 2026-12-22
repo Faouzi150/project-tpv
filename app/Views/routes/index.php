@@ -13,11 +13,16 @@ $hm = static fn (int $m): string => intdiv($m, 60) . ' h ' . str_pad((string) ($
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'routes', 'user' => $user], null) ?>
 
-<h1>Lignes</h1>
-
-<?php if ($can['create']): ?>
-    <p><a href="/lignes/nouveau">+ Créer une ligne</a></p>
-<?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Mes lignes 🛣️',
+    'icon' => '🛣️',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Créer une ligne',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/lignes">
     <label>Recherche
@@ -39,7 +44,7 @@ $hm = static fn (int $m): string => intdiv($m, 60) . ' h ' . str_pad((string) ($
     <p><em>Aucune ligne<?= ($filters['q'] !== '' || $filters['status'] !== '') ? ' ne correspond à ces critères' : ' enregistrée pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> ligne(s).</p>
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Code</th><th>Nom</th><th>Distance</th><th>Durée</th><th>Arrêts</th><th>Statut</th><th>Actions</th></tr>
         </thead>
@@ -59,7 +64,7 @@ $hm = static fn (int $m): string => intdiv($m, 60) . ' h ' . str_pad((string) ($
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination">

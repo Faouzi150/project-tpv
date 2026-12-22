@@ -8,121 +8,97 @@
  * @var list<array<string, mixed>> $plans
  */
 ?>
-<header>
-    <h1>Espace Administration Plateforme</h1>
-    <p>Connecté en tant que <strong><?= e($user->fullName()) ?></strong> (<em><?= e($user->roleName()) ?></em> - <?= e($user->email()) ?>)</p>
-    <form method="post" action="/logout" style="display:inline;">
-        <?= csrf_field() ?>
-        <button type="submit">Déconnexion</button>
-    </form>
-</header>
-
-<hr>
-
-<section>
-    <h2>Statistiques globales</h2>
-    <ul>
-        <li>Entreprises inscrites au total : <strong><?= e((string) $companiesCount) ?></strong></li>
-        <li>Entreprises en attente de validation : <strong><?= e((string) count($pendingCompanies)) ?></strong></li>
-        <li>Formules d'abonnement actives : <strong><?= e((string) $plansCount) ?></strong></li>
-    </ul>
-</section>
-
-<section style="margin-top: 2em;">
-    <h2 style="color: #b22222;">⏳ Entreprises en attente de validation (<?= count($pendingCompanies) ?>)</h2>
-    <?php if ($pendingCompanies === []): ?>
-        <p><em>Aucune entreprise en attente d'approbation.</em></p>
-    <?php else: ?>
-        <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%;">
-            <thead>
-                <tr style="background: #f9f9f9;">
-                    <th>ID</th>
-                    <th>Entreprise</th>
-                    <th>RC / Ville</th>
-                    <th>Responsable / Contact</th>
-                    <th>Date demande</th>
-                    <th>Action d'activation</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($pendingCompanies as $p): ?>
-                    <tr>
-                        <td><strong><?= e((string) $p['id']) ?></strong></td>
-                        <td>
-                            <strong><?= e((string) $p['name']) ?></strong><br>
-                            <small><?= e((string) $p['email']) ?></small>
-                        </td>
-                        <td>
-                            RC : <?= e((string) ($p['registration_no'] ?? 'Non renseigné')) ?><br>
-                            Ville : <?= e((string) $p['city']) ?>
-                        </td>
-                        <td>
-                            <?= e((string) $p['first_name'] . ' ' . $p['last_name']) ?><br>
-                            <small><?= e((string) $p['admin_email']) ?></small><br>
-                            <small><?= e((string) ($p['admin_phone'] ?? '')) ?></small>
-                        </td>
-                        <td><?= e((string) $p['created_at']) ?></td>
-                        <td>
-                            <form method="post" action="/admin/companies/activate" style="margin-bottom: 0.5em;">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="target_company_id" value="<?= e((string) $p['id']) ?>">
-                                <label>Formule :
-                                    <select name="plan_code" required>
-                                        <?php foreach ($plans as $plan): ?>
-                                            <option value="<?= e((string) $plan['code']) ?>" <?= $plan['code'] === 'pro' ? 'selected' : '' ?>>
-                                                <?= e((string) $plan['name']) ?> (<?= e((string) $plan['price_monthly']) ?> <?= e((string) $plan['currency']) ?>/mois)
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </label>
-                                <button type="submit" style="background: green; color: white; padding: 4px 8px; cursor: pointer;">
-                                    ✅ Valider & Activer
-                                </button>
-                            </form>
-
-                            <form method="post" action="/admin/companies/reject" onsubmit="return confirm('Confirmer le refus de cette entreprise ?');">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="target_company_id" value="<?= e((string) $p['id']) ?>">
-                                <button type="submit" style="background: #c00; color: white; padding: 2px 6px; font-size: 0.85em; cursor: pointer;">
-                                    ❌ Refuser
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php endif; ?>
-</section>
-
-<section style="margin-top: 2em;">
-    <h2>🏢 Entreprises actives (Récents)</h2>
-    <?php if ($activeCompanies === []): ?>
-        <p>Aucune entreprise active pour le moment.</p>
-    <?php else: ?>
-        <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%;">
-            <thead>
-                <tr style="background: #f0f8ff;">
-                    <th>ID</th>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Ville</th>
-                    <th>Statut</th>
-                    <th>Activée le</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($activeCompanies as $c): ?>
-                    <tr>
-                        <td><?= e((string) $c['id']) ?></td>
-                        <td><strong><?= e((string) $c['name']) ?></strong></td>
-                        <td><?= e((string) $c['email']) ?></td>
-                        <td><?= e((string) $c['city']) ?></td>
-                        <td><span style="color: green; font-weight: bold;">Actif</span></td>
-                        <td><?= e((string) ($c['activated_at'] ?? $c['created_at'])) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php endif; ?>
-</section>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Espace Administration Plateforme 🛡️',
+    'icon' => '🛡️',
+    'subtitle' => 'Gestion des entreprises, des abonnements et des validations.',
+    'content' =>
+    '<div class="ds-nav-user ds-mb-1">' .
+    'Connecté en tant que <strong>' . e($user->fullName()) . '</strong> (' . e($user->roleName()) . ' - ' . e($user->email()) . ')' .
+    ' <form method="post" action="/logout" class="ds-nav-logout ds-ml-1">' .
+    csrf_field() .
+    \App\Core\View::render('partials/ds-button', [
+        'label' => 'Déconnexion 🚪',
+        'variant' => 'danger',
+        'size' => 'sm',
+    ]) .
+    '</form>' .
+    '</d<?php
+/**
+ * @var App\Core\AuthUser $user
+ * @var int $companiesCount
+ * @var int $pla'En/**
+ri *s  *scrites',
+    'value' => (stri * @var int $plansCount
+ *ic * @var list<array<strpp * @var lis:render('partials/key-metric', [
+    'labe * @var list<array<string, mixed>> $  'value' => (st */
+?>
+<?= \App\Core\View::render('partin'?>> '?   'title' => 'Espace Administration Plateforme ?c    'icon' => '🛡️',
+    'subtitle' => 'Gestion des e => (string) $plansCount,
+     'content' =>
+    '<div class="ds-nav-user ds-mb-1">' .
+    'Connecté en tanid    '<div classt(    'Connecté en tant que <strong>' . ef     ' <form method="post" action="/logout" class="ds-nav-logout ds-ml-1">' .
+    csrf_field() .
+    \App\Core\View::render('partials/e-    csrf_field() .
+    \App\Core\View::render('partials/ds-button', [
+     th>Entreprise</th><th>RC / Ville</th><th>Responsable / Contact</th><th>D        'variant' => 'danger',
+                 'size' => 'sm',
+    ]
+     ]) .
+    '</form>'$p    '</om    '</d<?php
+ ?/**
+ * @var    *ph * @var int $companiesCount
+ *'< * @var int $pla'En/**
+ri "/ri *s  *scrites',
+   ate" class="ds-form- *ic * @var list<array<strpp * @_field() .
+     'labe * @var list<array<string, mixed>> $  'value' => (st value="' .?>
+<?= \App\Core\View::render('partin'?>> '?   'title' => 'Es:<<la    'subtitle' => 'Gestion des e => (string) $plansCount,
+     'content' =>
+    '<div class="ds-nav-user ds-mb-1">' .ap     'content' =>
+    '<div class="ds-nav-user ds-mb-1">ed    '<div class= =    'Connecté en tanid    '<div classt(      csrf_field() .
+    \App\Core\View::render('partials/e-    csrf_field() .
+    \App\Core\View::render('partials/ds-button', [
+     th>Ent (' . e((string) $pl    \App\Core\Vie']    \App\Core\View::render('partials/ds-button', [
+            th>Entreprise</th><th>RC / Ville</th><th>Res,                  'size' => 'sm',
+    ]
+     ]) .
+    '</form>'$p    '</om    '</d<?php
+ ?/**
+ * @var    *p                  'label' => '✅ V    er & Activer ?/**
+ * @var    *ph * @var int $com'p * @ry *'< * @var int $pla'En/**
+ri "/ri *s  *  ri "/ri *s  *scrites',
+       ate" class="ds-for       'labe * @var list<array<string, mixed>> $  'value' => (st vie<?= \App\Core\View::render('partin'?>> '?   'title' => 'Es:<<la    'subt       'content' =>
+    '<div class="ds-nav-user ds-mb-1">' .ap     'content' =>
+    '<div class="ds-nav-user ds-mb-1">ed  \View::render('parti    '<div class="ds-nav-user ds-mb-1">ed    '<div class= = er    \App\Core\View::render('partials/e-    csrf_field() .
+    \App\Core\View::render('partials/ds-button', [
+     th>      \App\Core\View::render('partials/ds-button', [
+            th>Ent (' . e((string) $pl    \App\Core\Vie'</            th>Entreprise</th><th>RC / Ville</th><th>Res,                  'size' => 'sm',
+   >
+         ]
+     ]) .
+    '</form>'$p    '</om    '</d<?php
+ ?/**
+ * @var    *p                            '</f   ?/**
+ * @var    *p                  ( * @re * @var    *ph * @var int $com'p * @ry *'< * @var int $pla'En/**
+ri leri "/ri *s  *  ri "/ri *s  *scrites',
+       ate" class="ds-for         ate" class="ds-for       'lab((    '<div class="ds-nav-user ds-mb-1">' .ap     'content' =>
+    '<div class="ds-nav-user ds-mb-1">ed  \View::render('parti    '<div class="ds-nav-user ds-mb-1">ed    '<div class= = er _p    '<div class="ds-nav-user ds-mb-1">ed  \View::render('pa      \App\Core\View::render('partials/ds-button', [
+     th>      \App\Core\View::render('partials/ds-button', [
+            th>Ent (' . e((string) $pl    \Ap ?>
+        </tbody>
+        th>      \App\Core\View::render('partials/ds-2            th>Ent (' . e((string) $pl    \App\Core\Vie'</ ==   >
+         ]
+     ]) .
+    '</form>'$p    '</om    '</d<?php
+ ?/**
+ * @var    *p                            '</f   ?/**
+ * @var    *p           ><tr>
+      ]) .      '</fth ?/**
+ * @var    *p                 </ * @th * @var    *p                  ( * @re * @var    headri leri "/ri *s  *  ri "/ri *s  *oreach ($activeCompanies as $c): ?>
+            <tr>
+                <       ate" class="ds-for         ate" cl      '<div class="ds-nav-user ds-mb-1">ed  \View::render('parti    '<div class="ds-nav-user ds-mb-1">ed    '<div class= = er        th>      \App\Core\View::render('partials/ds-button', [
+            th>Ent (' . e((string) $pl    \Ap ?>
+        </tbody>
+        th>      \App\Core\View::render('partials/ds-2            th>Ent (' . e((string) $pl    \App\Core\Vie              th>Ent (' . e((string)</tbody>
+    </table></div>
+<?php endif; ?>

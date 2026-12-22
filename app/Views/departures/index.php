@@ -14,11 +14,19 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'departures', 'user' => $user], null) ?>
 
-<h1>Départs</h1>
-
-<?php if ($can['create']): ?>
-    <p><a href="/departs/nouveau">+ Créer un départ ponctuel</a> · les départs récurrents se génèrent depuis un <a href="/services">service</a>.</p>
-<?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Mes départs 🚌',
+    'icon' => '🚌',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Créer un départ',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : '') .
+    '<p style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--ds-text-muted);">
+        Les départs récurrents se génèrent depuis un <a href="/services" style="color: var(--ds-accent);">service 🕒</a>.
+    </p>',
+], null) ?>
 
 <form method="get" action="/departs">
     <label>Du
@@ -71,7 +79,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
     </div>
 
     <?php if ($result['pages'] > 1): ?>

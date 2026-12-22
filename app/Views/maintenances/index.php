@@ -13,9 +13,16 @@ $hasFilter = implode('', $filters) !== '';
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'maintenance', 'user' => $user], null) ?>
 
-<h1>Maintenance</h1>
-
-<?php if ($can['create']): ?><p><a href="/maintenances/nouveau">+ Programmer une maintenance</a></p><?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Maintenance 🔧',
+    'icon' => '🔧',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Programmer une maintenance',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/maintenances">
     <label>Bus
@@ -53,7 +60,7 @@ $hasFilter = implode('', $filters) !== '';
 <?php else: ?>
     <p><?= e($result['total']) ?> maintenance(s).</p>
     <div class="table-wrap">
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Bus</th><th>Type</th><th>Début</th><th>Fin</th><th>Bloque le bus</th><th>Kilométrage</th><th>Coût (DZD)</th><th>Statut</th><th>Actions</th></tr>
         </thead>
@@ -73,8 +80,7 @@ $hasFilter = implode('', $filters) !== '';
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
-    </div>
+    </table></div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

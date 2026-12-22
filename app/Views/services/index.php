@@ -20,11 +20,16 @@ $hasFilter = $filters['q'] !== '' || $filters['route_id'] !== '' || $filters['is
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'services', 'user' => $user], null) ?>
 
-<h1>Services (horaires récurrents)</h1>
-
-<?php if ($can['create']): ?>
-    <p><a href="/services/nouveau">+ Créer un service</a></p>
-<?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Mes services 🕒',
+    'icon' => '🕒',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Créer un service',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/services">
     <label>Recherche
@@ -53,7 +58,7 @@ $hasFilter = $filters['q'] !== '' || $filters['route_id'] !== '' || $filters['is
     <p><em>Aucun service<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> service(s).</p>
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Service</th><th>Ligne</th><th>Heure</th><th>Jours</th><th>Validité</th><th>État</th><th>Actions</th></tr>
         </thead>
@@ -73,7 +78,7 @@ $hasFilter = $filters['q'] !== '' || $filters['route_id'] !== '' || $filters['is
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination">

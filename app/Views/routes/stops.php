@@ -11,7 +11,12 @@
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'routes', 'user' => $user], null) ?>
 
-<h1>Itinéraire de la ligne <?= e($route['code']) ?></h1>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Itinéraire de la ligne ' . e($route['code']) . ' 🗺️',
+    'icon' => '🗺️',
+    'subtitle' => e($route['name']) . ' — durée totale ' . e($route['duration_min']) . ' min, distance totale ' . e($route['distance_km']) . ' km.',
+    'content' => '',
+], null) ?>
 
 <p>
     <?= e($route['name']) ?> — durée totale <?= e($route['duration_min']) ?> min, distance totale <?= e($route['distance_km']) ?> km.

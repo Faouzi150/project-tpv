@@ -12,7 +12,11 @@ $err = static fn (string $key): string => isset($errors[$key]) ? '<br><span role
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'services', 'user' => $user], null) ?>
 
-<h1>Service « <?= e($service['name']) ?> »</h1>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Service « ' . e($service['name']) . ' » 🕒',
+    'icon' => '🕒',
+    'content' => '',
+], null) ?>
 
 <?php if (isset($errors['_global'])): ?>
     <p role="alert"><strong>Erreur :</strong> <?= e($errors['_global']) ?></p>

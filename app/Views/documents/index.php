@@ -13,9 +13,16 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'documents', 'user' => $user], null) ?>
 
-<h1>Documents</h1>
-
-<?php if ($can['create']): ?><p><a href="/documents/nouveau">+ Envoyer un document</a></p><?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Documents 📄',
+    'icon' => '📄',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Envoyer un document',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/documents">
     <label>Nom du fichier
@@ -46,7 +53,7 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
 <?php else: ?>
     <p><?= e($result['total']) ?> document(s).</p>
     <div class="table-wrap">
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead><tr><th>Nom</th><th>Type</th><th>Rattaché à</th><th>Taille</th><th>Actions</th></tr></thead>
         <tbody>
             <?php foreach ($result['items'] as $d): ?>
@@ -59,8 +66,7 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
-    </div>
+    </table></div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

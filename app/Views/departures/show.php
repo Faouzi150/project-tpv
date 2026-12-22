@@ -17,7 +17,11 @@ $hasAssignment = $dep['bus_id'] !== null || $dep['crew'] !== [];
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'departures', 'user' => $user], null) ?>
 
-<h1>Départ du <?= e($dep['start_local']) ?></h1>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Départ du ' . e($dep['start_local']) . ' 🚌',
+    'icon' => '🚌',
+    'content' => '',
+], null) ?>
 
 <?php if (isset($errors['_global'])): ?>
     <p role="alert"><strong>Erreur :</strong> <?= e($errors['_global']) ?></p>

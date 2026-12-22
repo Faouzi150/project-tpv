@@ -10,87 +10,122 @@
  * @var array<string, string> $fuelLabels
  */
 $val = static fn (string $key): string => $old[$key] ?? '';
-$err = static fn (string $key): string => isset($errors[$key])
-    ? '<br><span role="alert">' . e($errors[$key]) . '</span>'
-    : '';
 $action = $mode === 'create' ? '/bus' : '/bus/' . (int) $id;
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'bus', 'user' => $user], null) ?>
 
-<h1><?= $mode === 'create' ? 'Nouveau bus' : 'Modifier le bus' ?></h1>
-
-<form method="post" action="<?= e($action) ?>">
-    <?= csrf_field() ?>
-    <?php if ($mode === 'edit'): ?>
-        <input type="hidden" name="_method" value="PUT">
-    <?php endif; ?>
-
-    <p>
-        <label>Plaque d'immatriculation *
-            <input type="text" name="plate_number" required maxlength="20" value="<?= e($val('plate_number')) ?>">
-        </label><?= $err('plate_number') ?>
-    </p>
-    <p>
-        <label>Numéro de flotte
-            <input type="text" name="fleet_number" maxlength="30" value="<?= e($val('fleet_number')) ?>">
-        </label><?= $err('fleet_number') ?>
-    </p>
-    <p>
-        <label>Marque
-            <input type="text" name="brand" maxlength="60" value="<?= e($val('brand')) ?>">
-        </label><?= $err('brand') ?>
-    </p>
-    <p>
-        <label>Modèle
-            <input type="text" name="model" maxlength="60" value="<?= e($val('model')) ?>">
-        </label><?= $err('model') ?>
-    </p>
-    <p>
-        <label>Année de fabrication
-            <input type="number" name="manufacture_year" min="1950" max="2100" value="<?= e($val('manufacture_year')) ?>">
-        </label><?= $err('manufacture_year') ?>
-    </p>
-    <p>
-        <label>Nombre de places *
-            <input type="number" name="seats" required min="1" max="200" value="<?= e($val('seats')) ?>">
-        </label><?= $err('seats') ?>
-    </p>
-    <p>
-        <label>Carburant *
-            <select name="fuel_type" required>
-                <?php foreach ($fuelLabels as $code => $label): ?>
-                    <option value="<?= e($code) ?>"<?= $val('fuel_type') === $code ? ' selected' : '' ?>><?= e($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label><?= $err('fuel_type') ?>
-    </p>
-    <p>
-        <label>Kilométrage (km)
-            <input type="number" name="mileage_km" min="0" max="9999999" value="<?= e($val('mileage_km')) ?>">
-        </label><?= $err('mileage_km') ?>
-    </p>
-    <p>
-        <label>Statut *
-            <select name="status" required>
-                <?php foreach ($statusLabels as $code => $label): ?>
-                    <option value="<?= e($code) ?>"<?= $val('status') === $code ? ' selected' : '' ?>><?= e($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label><?= $err('status') ?>
-    </p>
-
-    <button type="submit"><?= $mode === 'create' ? 'Ajouter le bus' : 'Enregistrer' ?></button>
-    <a href="/bus">Annuler</a>
-</form>
-
-<?php if ($mode === 'edit' && $can['delete']): ?>
-    <hr>
-    <h2>Supprimer ce bus</h2>
-    <p>Le bus sera retiré de la liste et ne comptera plus dans le plafond de votre formule.</p>
-    <form method="post" action="/bus/<?= e((int) $id) ?>">
-        <?= csrf_field() ?>
-        <input type="hidden" name="_method" value="DELETE">
-        <label><input type="checkbox" name="confirm" value="1" required> Je confirme la suppression de ce bus</label>
-        <button type="submit">Supprimer</button>
-    </form>
-<?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => $mode === 'create' ? 'Nouveau bus 🚌' : 'Modifier le bus 🚌',
+    'icon' => '🚌',
+    'content' =>
+    '<form method="post" action="' . e($action) . '" class="ds-form">' .
+    csrf_field() .
+    ($mode === 'edit' ? '<input type="hidden" name="_method" value="PUT">' : '') .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'plate_number',
+        'type' => 'text',
+        'label' => 'Plaque d\'immatriculation *',
+        'icon' => '🚗',
+        'placeholder' => 'AB-123-CD',
+        'value' => $val('plate_number'),
+        'required' => true,
+        'errors' => $errors,
+        'attrs' => ['maxlength' => '20'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'fleet_number',
+        'type' => 'text',
+        'label' => 'Numéro de flotte',
+        'icon' => '🔢',
+        'placeholder' => 'N° de flotte',
+        'value' => $val('fleet_number'),
+        'errors' => $errors,
+        'attrs' => ['maxlength' => '30'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'brand',
+        'type' => 'text',
+        'label' => 'Marque',
+        'icon' => '�',
+        'placeholder' => 'Marque',
+        'value' => $val('brand'),
+        'errors' => $errors,
+        'attrs' => ['maxlength' => '60'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'model',
+        'type' => 'text',
+        'label' => 'Modèle',
+        'icon' => '🚐',
+        'placeholder' => 'Modèle',
+        'value' => $val('model'),
+        'errors' => $errors,
+        'attrs' => ['maxlength' => '60'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'manufacture_year',
+        'type' => 'number',
+        'label' => 'Année de fabrication',
+        'icon' => '📅',
+        'value' => $val('manufacture_year'),
+        'errors' => $errors,
+        'attrs' => ['min' => '1950', 'max' => '2100'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'seats',
+        'type' => 'number',
+        'label' => 'Nombre de places *',
+        'icon' => '💺',
+        'value' => $val('seats'),
+        'required' => true,
+        'errors' => $errors,
+        'attrs' => ['min' => '1', 'max' => '200'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'fuel_type',
+        'type' => 'text',
+        'label' => 'Carburant *',
+        'icon' => '⛽',
+        'value' => $val('fuel_type'),
+        'required' => true,
+        'errors' => $errors,
+        'attrs' => [],
+    ]) .
+    // Select pour fuel_type (remplace ds-input ci-dessus car c'est un select)
+    '' .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'mileage_km',
+        'type' => 'number',
+        'label' => 'Kilométrage (km)',
+        'icon' => '📏',
+        'value' => $val('mileage_km'),
+        'errors' => $errors,
+        'attrs' => ['min' => '0', 'max' => '9999999'],
+    ]) .
+    \App\Core\View::render('partials/ds-input', [
+        'name' => 'status',
+        'type' => 'text',
+        'label' => 'Statut *',
+        'icon' => '📊',
+        'value' => $val('status'),
+        'required' => true,
+        'errors' => $errors,
+    ]) .
+    '<button type="submit" class="ds-btn ds-btn-primary">' . ($mode === 'create' ? 'Ajouter le bus' : 'Enregistrer') . '</button>' .
+    ' <a href="/bus" class="ds-btn ds-btn-secondary">Annuler</a>' .
+    '</form>' .
+    ($mode === 'edit' && $can['delete'] ?
+    '<hr>' .
+    '<h3 class="ds-mt-2">Supprimer ce bus 🗑️</h3>' .
+    '<p>Le bus sera retiré de la liste et ne comptera plus dans le plafond de votre formule.</p>' .
+    '<form method="post" action="/bus/' . (int) $id . '" class="ds-form">' .
+    csrf_field() .
+    '<input type="hidden" name="_method" value="DELETE">' .
+    '<label class="ds-flex-label">' .
+    '<input type="checkbox" name="confirm" value="1" required>' .
+    'Je confirme la suppression de ce bus' .
+    '</label>' .
+    '<button type="submit" class="ds-btn ds-btn-danger">Supprimer</button>' .
+    '</form>' :
+    ''),
+], null) ?>

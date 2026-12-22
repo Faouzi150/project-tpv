@@ -11,11 +11,16 @@ $pageUrl = static fn (array $filters, int $page): string => '/arrets?' . http_bu
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'stops', 'user' => $user], null) ?>
 
-<h1>Arrêts</h1>
-
-<?php if ($can['create']): ?>
-    <p><a href="/arrets/nouveau">+ Ajouter un arrêt</a></p>
-<?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Mes arrêts 🚏',
+    'icon' => '🚏',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Ajouter un arrêt',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/arrets">
     <label>Recherche
@@ -34,7 +39,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/arrets?' . http_bu
     <p><em>Aucun arrêt<?= ($filters['q'] !== '' || $filters['city'] !== '') ? ' ne correspond à ces critères' : ' enregistré pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> arrêt(s).</p>
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr>
                 <th>Nom</th>
@@ -59,7 +64,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/arrets?' . http_bu
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination">

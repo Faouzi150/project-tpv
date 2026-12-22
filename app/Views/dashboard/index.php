@@ -9,87 +9,69 @@
  */
 $sub     = $usage['subscription'];
 $quotaOf = static fn (array $q): string => $q['used'] . ' / ' . ($q['limit'] === null ? 'illimité' : (string) $q['limit']);
-/* Compteurs en badges (Lot 8) : uniquement des entiers et des libellés fixes, sortie brute assumée. */
 $alertLine = static fn (array $c): string => $c['total'] === 0
     ? 'aucune alerte'
-    : '<span class="badge badge-critical">' . (int) $c['critical'] . '</span> critique(s), '
-    . '<span class="badge badge-warning">' . (int) $c['warning'] . '</span> à surveiller'
-    . ($c['info'] > 0 ? ', <span class="badge badge-info">' . (int) $c['info'] . '</span> information(s)' : '');
+    : '<span class="ds-badge ds-badge-danger">' . (int) $c['critical'] . ' critique(s)</span> '
+    . '<span class="ds-badge ds-badge-warning">' . (int) $c['warning'] . ' à surveiller</span>'
+    . ($c['info'] > 0 ? ' <span class="ds-badge ds-badge-info">' . (int) $c['info'] . ' info(s)</span>' : '');
 ?>
-<header class="site-header">
-    <h1>Tableau de bord : <?= e($tenant->name()) ?></h1>
-    <p class="nav-user">Connecté en tant que <strong><?= e($user->fullName()) ?></strong> (<em><?= e($user->roleName()) ?></em>)</p>
-    <form method="post" action="/logout" class="nav-logout">
-        <?= csrf_field() ?>
-        <button type="submit">Déconnexion</button>
-    </form>
-</header>
+<?= \App\Core\View::render('partials/fleet_nav', ['active' => null, 'user' => $user], null) ?>
 
-<section>
-    <h2>Vue d'ensemble de l'entreprise</h2>
-    <ul>
-        <li>Identifiant Entreprise (Tenant ID) : <strong><?= e((string) $tenant->id()) ?></strong></li>
-        <li>Fuseau horaire : <?= e($tenant->timezone()) ?></li>
-        <li>Devise : <?= e($tenant->currency()) ?></li>
-        <li>
-            Formule :
-            <?php if ($sub === null): ?>
-                <strong>aucun abonnement actif</strong>
-            <?php else: ?>
-                <strong><?= e($sub['plan_name']) ?></strong> (statut : <?= e($sub['status']) ?>)
-            <?php endif; ?>
-        </li>
-        <li>Bus : <strong><?= e($quotaOf($usage['buses'])) ?></strong></li>
-        <li>Chauffeurs : <strong><?= e($quotaOf($usage['drivers'])) ?></strong></li>
-    </ul>
-</section>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Vue d\'ensemble de l\'entreprise 🏢',
+    'icon' => '🏢',
+    'subtitle' => 'Informations clés de votre entreprise et de votre abonnement.',
+    'content' =>
+    \App\Core\View::render('partials/key-metric', [
+        'label' => 'Formule',
+        'value' => $sub === null ? 'Aucun abonnement' : e($sub['plan_name']),
+        'icon' => '📋',
+        'subtext' => $sub === null ? 'Aucun abonnement actif' : 'Statut : ' . e($sub['status']),
+    ]) .
+    \App\Core\View::render('partials/key-metric', [
+        'label' => 'Bus',
+        'value' => $quotaOf($usage['buses']),
+        'icon' => '🚌',
+    ]) .
+    \App\Core\View::render('partials/key-metric', [
+        'label' => 'Chauffeurs',
+        'value' => $quotaOf($usage['drivers']),
+        'icon' => '👤',
+    ]) .
+    \App\Core\View::render('partials/key-metric', [
+        'label' => 'Identifiant entreprise',
+        'value' => (string) $tenant->id(),
+        'icon' => '🆔',
+    ]),
+], null) ?>
 
 <?php if ($fleet !== []): ?>
-<section>
-    <h2>Parc : alertes et suivi</h2>
-    <ul>
-        <?php if (isset($fleet['maintenance'])): ?>
-            <li>Vidange (tous les 5 000 km) : <strong><?= $alertLine($fleet['maintenance']) ?></strong></li>
-        <?php endif; ?>
-        <?php if (isset($fleet['compliance'])): ?>
-            <li>Assurances, contrôles techniques et permis : <strong><?= $alertLine($fleet['compliance']) ?></strong></li>
-        <?php endif; ?>
-        <?php if (isset($fleet['maintenance_open'])): ?>
-            <li>Maintenances : <strong><?= e($fleet['maintenance_open']['in_progress']) ?></strong> en cours, <strong><?= e($fleet['maintenance_open']['planned']) ?></strong> planifiée(s)</li>
-        <?php endif; ?>
-        <?php if (isset($fleet['incidents'])): ?>
-            <li>Incidents ouverts : <strong><?= e($fleet['incidents']['total']) ?></strong>
-                (dont <?= e($fleet['incidents']['critical']) ?> critique(s), <?= e($fleet['incidents']['major']) ?> majeur(s))
-                — <a href="/incidents?active=1">voir</a></li>
-        <?php endif; ?>
-        <?php if (isset($fleet['incidents_own'])): ?>
-            <li>Vos incidents en cours : <strong><?= e($fleet['incidents_own']) ?></strong> — <a href="/incidents?active=1">voir</a></li>
-        <?php endif; ?>
-    </ul>
-    <?php if (isset($fleet['maintenance']) || isset($fleet['compliance'])): ?>
-        <p><a href="/alertes">Voir toutes les alertes du parc</a></p>
-    <?php endif; ?>
-</section>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Parc : alertes et suivi 🚨',
+    'icon' => '🚨',
+    'content' =>
+    '<ul class="ds-list-plain">' .
+    (isset($fleet['maintenance']) ? '<li class="ds-list-item-sm"><strong>Vidange (tous les 5 000 km) :</strong> ' . $alertLine($fleet['maintenance']) . '</li>' : '') .
+    (isset($fleet['compliance']) ? '<li class="ds-list-item-sm"><strong>Assurances, contrôles, permis :</strong> ' . $alertLine($fleet['compliance']) . '</li>' : '') .
+    (isset($fleet['maintenance_open']) ? '<li class="ds-list-item-sm"><strong>Maintenances :</strong> ' . e($fleet['maintenance_open']['in_progress']) . ' en cours, ' . e($fleet['maintenance_open']['planned']) . ' planifiée(s)</li>' : '') .
+    (isset($fleet['incidents']) ? '<li class="ds-list-item-sm"><strong>Incidents ouverts :</strong> ' . e($fleet['incidents']['total']) . ' (dont ' . e($fleet['incidents']['critical']) . ' critique(s), ' . e($fleet['incidents']['major']) . ' majeur(s)) — <a href="/incidents?active=1">Voir</a></li>' : '') .
+    (isset($fleet['incidents_own']) ? '<li><strong>Vos incidents en cours :</strong> ' . e($fleet['incidents_own']) . ' — <a href="/incidents?active=1">Voir</a></li>' : '') .
+    '</ul>' .
+    (isset($fleet['maintenance']) || isset($fleet['compliance']) ? '<p><a href="/alertes">Voir toutes les alertes du parc ⚠️</a></p>' : ''),
+], null) ?>
 <?php endif; ?>
 
 <?php if ($ops !== []): ?>
-<section>
-    <h2>Exploitation</h2>
-    <ul>
-        <?php if (isset($ops['stops'])): ?>
-            <li>Arrêts : <strong><?= e($ops['stops']) ?></strong> — lignes actives : <strong><?= e($ops['routes']) ?></strong></li>
-        <?php endif; ?>
-        <?php if (isset($ops['services'])): ?>
-            <li>Services actifs : <strong><?= e($ops['services']) ?></strong></li>
-        <?php endif; ?>
-        <?php if (isset($ops['upcoming'])): ?>
-            <li>Départs à venir (planifiés ou affectés) : <strong><?= e($ops['upcoming']) ?></strong>
-                — dont <strong><?= e($ops['unassigned']) ?></strong> sans bus
-                <?php if ($ops['unassigned'] > 0): ?>(<a href="/departs?status=planned&amp;unassigned=1">à affecter</a>)<?php endif; ?>
-            </li>
-        <?php endif; ?>
-    </ul>
-</section>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Exploitation 🚌',
+    'icon' => '🚌',
+    'content' =>
+    '<ul class="ds-list-plain">' .
+    (isset($ops['stops']) ? '<li class="ds-list-item-sm"><strong>Arrêts :</strong> ' . e($ops['stops']) . ' — lignes actives : ' . e($ops['routes']) . '</li>' : '') .
+    (isset($ops['services']) ? '<li class="ds-list-item-sm"><strong>Services actifs :</strong> ' . e($ops['services']) . '</li>' : '') .
+    (isset($ops['upcoming']) ? '<li class="ds-list-item-sm"><strong>Départs à venir :</strong> ' . e($ops['upcoming']) . ' (dont ' . e($ops['unassigned']) . ' sans bus)' . ($ops['unassigned'] > 0 ? ' — <a href="/departs?status=planned&amp;unassigned=1">À affecter</a>' : '') . '</li>' : '') .
+    '</ul>',
+], null) ?>
 <?php endif; ?>
 
 <?php if ($finances !== null): ?>

@@ -1,0 +1,981 @@
+/*
+ * Design System — Transport SaaS (project-tpv)
+ * Charte Glassmorphism moderne, immersive, adaptée aux utilisateurs peu expérimentés.
+ *
+ * Chargée depuis app/Views/layouts/app.php en complément de saas-tokens.css.
+ * Conforme à la CSP « style-src 'self' » : aucun style inline, aucun script.
+ *
+ * Préfixe des classes : ds-
+ */
+
+:root {
+    /* ========================================================================
+       1. Fond & surfaces (Glassmorphism)
+       ======================================================================== */
+    --ds-bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 35%, #312e81 100%);
+    --ds-bg: #0f172a;
+
+    --ds-glass: rgba(255, 255, 255, 0.52);
+    --ds-glass-soft: rgba(255, 255, 255, 0.35);
+    --ds-glass-border: rgba(255, 255, 255, 0.40);
+    --ds-glass-border-soft: rgba(255, 255, 255, 0.25);
+    --ds-glass-blur: blur(16px) saturate(180%);
+    --ds-glass-blur-soft: blur(8px) saturate(150%);
+
+    --ds-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    --ds-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --ds-shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.30);
+
+    /* ========================================================================
+       2. Couleurs de texte
+       ======================================================================== */
+    --ds-text-inverse: #ffffff;         /* Texte sur fond sombre (body) - reste blanc */
+    --ds-text-muted: #000000;           /* Texte secondaire sur fond sombre */
+    --ds-text-glass: #6f6868;           /* Texte sur surface verre - NOIR PUR */
+    --ds-text-glass-muted: #333333;     /* Texte secondaire sur verre - gris foncé */
+
+    /* ========================================================================
+       3. Accent principal (actions)
+       ======================================================================== */
+    --ds-accent: #2563eb;
+    --ds-accent-hover: #1d4ed8;
+    --ds-accent-pressed: #1e40af;
+    --ds-accent-glass: rgba(37, 99, 235, 0.15);
+
+    /* ========================================================================
+       4. États sémantiques
+       ======================================================================== */
+    --ds-success-text: #15803d;
+    --ds-success-bg: rgba(34, 197, 94, 0.12);
+    --ds-success-border: rgba(34, 197, 94, 0.35);
+
+    --ds-warning-text: #b45309;
+    --ds-warning-bg: rgba(251, 191, 36, 0.12);
+    --ds-warning-border: rgba(251, 191, 36, 0.35);
+
+    --ds-danger-text: #dc2626;
+    --ds-danger-bg: rgba(239, 68, 68, 0.12);
+    --ds-danger-border: rgba(239, 68, 68, 0.35);
+
+    --ds-info-text: #2563eb;
+    --ds-info-bg: rgba(37, 99, 235, 0.12);
+    --ds-info-border: rgba(37, 99, 235, 0.35);
+
+    --ds-neutral-text: #64748b;
+    --ds-neutral-bg: rgba(148, 163, 184, 0.10);
+    --ds-neutral-border: rgba(148, 163, 184, 0.25);
+
+    /* ========================================================================
+       5. Formes & rythme
+       ======================================================================== */
+    --ds-radius: 16px;
+    --ds-radius-sm: 10px;
+    --ds-radius-lg: 24px;
+
+    --ds-space-1: 0.5rem;
+    --ds-space-2: 1rem;
+    --ds-space-3: 1.5rem;
+    --ds-space-4: 2rem;
+    --ds-space-6: 3rem;
+
+    /* ========================================================================
+       6. Typographie
+       ======================================================================== */
+    --ds-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --ds-font-size-sm: 0.875rem;
+    --ds-font-size-base: 1rem;
+    --ds-font-size-lg: 1.125rem;
+    --ds-font-size-xl: 1.25rem;
+    --ds-font-size-2xl: 1.5rem;
+    --ds-font-size-3xl: 2rem;
+
+    --ds-line-height: 1.6;
+    --ds-font-weight-regular: 400;
+    --ds-font-weight-medium: 500;
+    --ds-font-weight-semibold: 600;
+    --ds-font-weight-bold: 700;
+
+    /* ========================================================================
+       7. Transitions
+       ======================================================================== */
+    --ds-transition-fast: 150ms ease;
+    --ds-transition: 220ms ease;
+    --ds-transition-slow: 350ms ease;
+
+    /* ========================================================================
+       8. Cibles tactiles
+       ======================================================================== */
+    --ds-touch-target: 44px;
+}
+
+/* ============================================================================
+   Reset de base & corps de page
+   ============================================================================ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--ds-font);
+    font-size: var(--ds-font-size-base);
+    line-height: var(--ds-line-height);
+    color: var(--ds-text-inverse);
+    background: var(--ds-bg-gradient);
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 var(--ds-space-4) calc(var(--ds-space-6) * 2);
+}
+
+a {
+    color: var(--ds-accent);
+    text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+/* ============================================================================
+   Typographie
+   ============================================================================ */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: var(--ds-text-inverse);
+    font-weight: var(--ds-font-weight-semibold);
+    line-height: 1.3;
+    margin-top: 0;
+}
+
+h1 {
+    font-size: var(--ds-font-size-3xl);
+    margin-bottom: var(--ds-space-3);
+}
+
+h2 {
+    font-size: var(--ds-font-size-2xl);
+    margin-bottom: var(--ds-space-2);
+}
+
+h3 {
+    font-size: var(--ds-font-size-xl);
+    margin-bottom: var(--ds-space-2);
+}
+
+p {
+    color: var(--ds-text-inverse);
+    margin: var(--ds-space-2) 0;
+    opacity: 0.95;
+}
+
+.ds-text-muted {
+    color: var(--ds-text-muted);
+    opacity: 0.9;
+/* ============================================================================
+   Liens & navigation
+   ============================================================================ */
+.ds-nav-link {
+    color: var(--ds-text-inverse);
+    font-weight: var(--ds-font-weight-medium);
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border-radius: var(--ds-radius-sm);
+    display: inline-block;
+    transition: background var(--ds-transition-fast), color var(--ds-transition-fast);
+}
+
+.ds-nav-link:hover,
+.ds-nav-link:focus-visible {
+    background: rgba(255, 255, 255, 0.10);
+    text-decoration: none;
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+}
+
+.ds-nav-link-active {
+    background: var(--ds-accent-glass);
+    color: var(--ds-text-inverse);
+    font-weight: var(--ds-font-weight-semibold);
+}
+
+/* ============================================================================
+   Boutons
+   ============================================================================ */
+.ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-1);
+    font: inherit;
+    font-weight: var(--ds-font-weight-semibold);
+    border: 1px solid transparent;
+    border-radius: var(--ds-radius-sm);
+    cursor: pointer;
+    transition: transform var(--ds-transition-fast), background var(--ds-transition-fast),
+        box-shadow var(--ds-transition-fast);
+    text-decoration: none;
+    min-height: var(--ds-touch-target);
+    min-width: var(--ds-touch-target);
+    padding: var(--ds-space-2) var(--ds-space-4);
+}
+
+.ds-btn:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+}
+
+.ds-btn:active {
+    transform: scale(0.98);
+}
+
+.ds-btn img,
+.ds-btn svg {
+    pointer-events: none;
+}
+
+.ds-btn-primary {
+    color: #ffffff;
+    background: var(--ds-accent);
+    border-color: var(--ds-accent);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.30);
+}
+
+.ds-btn-primary:hover {
+    background: var(--ds-accent-hover);
+    border-color: var(--ds-accent-hover);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.40);
+    transform: translateY(-1px);
+}
+
+.ds-btn-secondary {
+    color: var(--ds-text-inverse);
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.30);
+}
+
+.ds-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.ds-btn-danger {
+    color: #ffffff;
+    background: var(--ds-danger-text);
+    border-color: var(--ds-danger-text);
+}
+
+.ds-btn-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.ds-btn-sm {
+    min-height: 36px;
+    min-width: 36px;
+    padding: var(--ds-space-1) var(--ds-space-3);
+    font-size: var(--ds-font-size-sm);
+}
+
+.ds-btn-icon {
+    background: transparent;
+    border: none;
+    padding: var(--ds-space-1);
+    min-height: auto;
+    min-width: auto;
+    color: var(--ds-text-inverse);
+    opacity: 0.8;
+}
+
+.ds-btn-icon:hover {
+    background: rgba(255, 255, 255, 0.10);
+    opacity: 1;
+    border-radius: var(--ds-radius-sm);
+}
+}
+/* ============================================================================
+   Alertes flash
+   ============================================================================ */
+.ds-flash {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-radius: var(--ds-radius-sm);
+    margin: var(--ds-space-3) 0;
+    font-size: var(--ds-font-size-base);
+    line-height: 1.5;
+    border: 1px solid transparent;
+    animation: dsFadeIn var(--ds-transition) ease forwards;
+}
+
+.ds-flash-success {
+    background: var(--ds-success-bg);
+    border-color: var(--ds-success-border);
+    color: var(--ds-success-text);
+}
+
+.ds-flash-error {
+    background: var(--ds-danger-bg);
+    border-color: var(--ds-danger-border);
+    color: var(--ds-danger-text);
+}
+
+.ds-flash-warning {
+    background: var(--ds-warning-bg);
+    border-color: var(--ds-warning-border);
+    color: var(--ds-warning-text);
+}
+
+.ds-flash-info {
+    background: var(--ds-info-bg);
+    border-color: var(--ds-info-border);
+    color: var(--ds-info-text);
+}
+
+/* ============================================================================
+   Sections
+   ============================================================================ */
+.ds-section {
+    margin: var(--ds-space-4) 0;
+}
+
+.ds-section-header {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    margin-bottom: var(--ds-space-3);
+}
+
+.ds-section-icon {
+    font-size: var(--ds-font-size-xl);
+}
+
+.ds-section-title {
+    font-size: var(--ds-font-size-2xl);
+    margin: 0;
+}
+
+.ds-section-body {
+    /* conteneur de contenu */
+}
+
+/* ============================================================================
+   État vide
+   ============================================================================ */
+.ds-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--ds-space-6) var(--ds-space-4);
+    margin: var(--ds-space-4) 0;
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    box-shadow: var(--ds-shadow-sm);
+    animation: dsFadeIn var(--ds-transition-slow) ease forwards;
+}
+
+.ds-empty-icon {
+    font-size: 3rem;
+    margin-bottom: var(--ds-space-3);
+}
+
+.ds-empty h3 {
+    font-size: var(--ds-font-size-xl);
+    margin: var(--ds-space-2) 0 var(--ds-space-1) 0;
+}
+
+.ds-empty p {
+    color: var(--ds-text-muted);
+    margin: 0 0 var(--ds-space-4) 0;
+    max-width: 32rem;
+}
+
+/* ============================================================================
+   Carte récapitulative / chiffre clé
+   ============================================================================ */
+.ds-metric {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    box-shadow: var(--ds-shadow-sm);
+    animation: dsFadeIn var(--ds-transition) ease forwards;
+}
+
+.ds-metric-icon {
+    font-size: 2rem;
+    opacity: 0.8;
+}
+
+.ds-metric-value {
+    font-size: var(--ds-font-size-2xl);
+    font-weight: var(--ds-font-weight-bold);
+    color: var(--ds-text-inverse);
+    line-height: 1.2;
+}
+
+.ds-metric-label {
+    font-size: var(--ds-font-size-sm);
+    color: var(--ds-text-muted);
+/* ============================================================================
+   Tableaux allégés
+   ============================================================================ */
+.ds-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--ds-space-3) 0;
+    border-radius: var(--ds-radius);
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+    border: 1px solid var(--ds-glass-border);
+    box-shadow: var(--ds-shadow-sm);
+}
+
+/* Tableaux d'alertes : fond plus opaque pour garantir la lisibilité des messages */
+.ds-table-alerts {
+    background: rgba(255, 255, 255, 0.70);
+    backdrop-filter: var(--ds-glass-blur-soft);
+    border: 1px solid var(--ds-glass-border);
+}
+
+.ds-table-alerts th,
+.ds-table-alerts td {
+    color: var(--ds-text-glass);
+}
+
+.ds-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ds-font-size-sm);
+}
+
+.ds-table th,
+.ds-table td {
+    border: 1px solid var(--ds-glass-border);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    text-align: left;
+    vertical-align: top;
+    color: var(--ds-text-glass);
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.ds-table thead th {
+    background: rgba(255, 255, 255, 0.15);
+    font-weight: var(--ds-font-weight-semibold);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.ds-table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.ds-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.10);
+    transition: background var(--ds-transition-fast);
+}
+
+.ds-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ============================================================================
+   Navigation principale (espace entreprise)
+   ============================================================================ */
+.ds-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    box-shadow: var(--ds-shadow);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    margin-bottom: var(--ds-space-4);
+    position: sticky;
+    top: var(--ds-space-3);
+    z-index: 50;
+}
+
+.ds-nav-brand {
+    font-size: var(--ds-font-size-xl);
+    font-weight: var(--ds-font-weight-bold);
+    color: var(--ds-text-inverse);
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+}
+
+.ds-nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.ds-nav-user {
+    color: var(--ds-text-muted);
+    font-size: var(--ds-font-size-sm);
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.ds-nav-logout {
+    margin: 0;
+}
+
+/* ============================================================================
+   Formulaires
+   ============================================================================ */
+.ds-form {
+    max-width: 48rem;
+    margin: 0 auto;
+}
+
+.ds-form fieldset {
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    padding: var(--ds-space-4);
+    margin: var(--ds-space-4) 0;
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+}
+
+.ds-form legend {
+    font-weight: var(--ds-font-weight-semibold);
+    color: var(--ds-text-inverse);
+    padding: 0 var(--ds-space-2);
+    font-size: var(--ds-font-size-lg);
+}
+
+.ds-form .field-error {
+    color: var(--ds-danger-text);
+    font-weight: var(--ds-font-weight-semibold);
+    font-size: var(--ds-font-size-sm);
+    display: block;
+    margin-top: var(--ds-space-1);
+}
+
+.ds-form .form-error {
+    border: 1px solid var(--ds-danger-border);
+    border-left: 4px solid var(--ds-danger-text);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-danger-bg);
+    color: var(--ds-text-glass);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    margin-bottom: var(--ds-space-4);
+    font-size: var(--ds-font-size-base);
+}
+/* ============================================================================
+   Animations
+   ============================================================================ */
+@keyframes dsFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ds-fade-in {
+    animation: dsFadeIn var(--ds-transition) ease forwards;
+}
+
+@keyframes dsSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ds-slide-up {
+    animation: dsSlideUp var(--ds-transition-slow) ease forwards;
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+@media (max-width: 760px) {
+    body {
+        font-size: 15px;
+    }
+
+    main {
+        padding: 0 var(--ds-space-3) var(--ds-space-6);
+    }
+
+    h1 {
+        font-size: var(--ds-font-size-2xl);
+    }
+
+    h2 {
+        font-size: var(--ds-font-size-xl);
+    }
+
+    .ds-card,
+    .ds-empty,
+    .ds-metric {
+        padding: var(--ds-space-3);
+    }
+
+    .ds-nav {
+        padding: var(--ds-space-2) var(--ds-space-3);
+    }
+
+    .ds-nav-list {
+        gap: var(--ds-space-1);
+    }
+
+    .ds-nav-link {
+        padding: var(--ds-space-1) var(--ds-space-1);
+        font-size: var(--ds-font-size-sm);
+    }
+
+    .ds-input,
+    .ds-select {
+        padding-left: 3rem;
+    }
+
+    .ds-input-icon {
+        left: var(--ds-space-2);
+    }
+
+    .ds-table-wrap {
+        margin: var(--ds-space-2) 0;
+    }
+
+    .ds-table {
+        font-size: 0.85rem;
+    }
+
+    .ds-table th,
+    .ds-table td {
+        padding: var(--ds-space-1) var(--ds-space-2);
+    }
+
+    .ds-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ds-metric {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ds-space-2);
+    }
+
+    .ds-metric-value {
+        font-size: var(--ds-font-size-xl);
+    }
+}
+
+@media (max-width: 420px) {
+    main {
+        padding: 0 var(--ds-space-2) var(--ds-space-4);
+    }
+
+    .ds-card,
+    .ds-empty,
+    .ds-metric {
+        padding: var(--ds-space-2);
+    }
+
+    .ds-badge {
+        font-size: 0.75rem;
+        padding: 0.2rem 0.5rem;
+    }
+
+    .ds-btn {
+        min-height: 40px;
+        padding: var(--ds-space-1) var(--ds-space-3);
+    }
+}
+
+/* Réduction des mouvements si demandé par l'utilisateur */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+/* ============================================================================
+   Classes utilitaires supplémentaires
+   ============================================================================ */
+.ds-text-center {
+    text-align: center;
+}
+
+.ds-fieldset {
+    border: 1px solid var(--ds-glass-border);
+    border-radius: var(--ds-radius);
+    padding: var(--ds-space-4);
+    margin: var(--ds-space-4) 0;
+    background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
+}
+
+.ds-legend {
+    font-weight: var(--ds-font-weight-semibold);
+    color: var(--ds-text-inverse);
+    padding: 0 var(--ds-space-2);
+    font-size: var(--ds-font-size-lg);
+}
+
+.ds-form-inline {
+    display: inline;
+    margin: 0;
+}
+
+.ds-input-error {
+    border-color: var(--ds-danger-text);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.10);
+}
+
+/* ============================================================================
+   Corrections CSP : suppression des styles inline résiduels
+   ============================================================================ */
+/* Ces styles remplacent les anciens style="..." dans les vues */
+/* ============================================================================
+   Classes utilitaires d'espacement et d'alignement (remplacent les styles inline)
+   ============================================================================ */
+.ds-mt-1 { margin-top: 1rem; }
+.ds-mt-2 { margin-top: 2rem; }
+.ds-mb-1 { margin-bottom: 1rem; }
+.ds-ml-1 { margin-left: 1rem; }
+.ds-text-center { text-align: center; }
+.ds-form-inline { display: inline; margin: 0; }
+
+/* ============================================================================
+   Select stylisé (pour les champs de type <select>)
+   ============================================================================ */
+.ds-select {
+    width: 100%;
+    font: inherit;
+    font-size: var(--ds-font-size-base);
+    color: var(--ds-text-glass);
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    border-radius: var(--ds-radius-sm);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    min-height: var(--ds-touch-target);
+    cursor: pointer;
+    transition: border-color var(--ds-transition-fast);
+}
+
+.ds-select:focus {
+    outline: none;
+    border-color: var(--ds-accent);
+}
+    margin-top: 0.25rem;
+}
+.ds-flex-label {
+.ds-text-sm { font-size: 0.875rem; }
+.ds-flex-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.ds-text-sm { font-size: 0.875rem; }
+
+.ds-card-icon { font-size: var(--ds-font-size-xl); margin-right: var(--ds-space-1); }
+
+.ds-card-title { margin: 0; font-size: var(--ds-font-size-xl); font-weight: var(--ds-font-weight-semibold); }
+.ds-list-plain { list-style: none; padding: 0; margin: 0; }
+
+.ds-list-item-sm { margin-bottom: 0.5rem; }
+
+.ds-card-subtitle { margin: 0.25rem 0 0 0; color: var(--ds-text-muted); font-size: var(--ds-font-size-sm); }
+
+.ds-flash-icon { flex-shrink: 0; font-size: var(--ds-font-size-lg); }
+
+.ds-input-group { position: relative; display: flex; align-items: center; margin-bottom: var(--ds-space-3); width: 100%; }
+
+.ds-input-icon { position: absolute; left: var(--ds-space-3); color: var(--ds-text-muted); font-size: var(--ds-font-size-lg); pointer-events: none; z-index: 2; }
+
+.ds-label { display: inline-block; margin: 0 0 var(--ds-space-1) 0; font-weight: var(--ds-font-weight-semibold); color: var(--ds-text-inverse); font-size: var(--ds-font-size-sm); }
+
+.ds-btn-block { width: 100%; }
+
+/* ============================================================================
+   Texte NOIR sur toutes les surfaces verre (surclasse l'héritage body blanc)
+   ============================================================================ */
+.ds-card,
+.ds-card-soft,
+.ds-empty,
+.ds-metric,
+.ds-nav,
+.ds-form fieldset,
+.ds-section,
+.ds-table-wrap,
+.ds-table,
+.ds-table-alerts,
+.ds-flash,
+.ds-input,
+.ds-select,
+label {
+    color: var(--ds-text-glass);
+}
+
+/* Titres et paragraphes à l'intérieur des surfaces verre */
+.ds-card h1,
+.ds-card h2,
+.ds-card h3,
+.ds-card h4,
+.ds-card h5,
+.ds-card h6,
+.ds-empty h1,
+.ds-empty h2,
+.ds-empty h3,
+.ds-metric h1,
+.ds-metric h2,
+.ds-metric h3,
+.ds-nav h1,
+.ds-nav h2,
+.ds-nav h3,
+.ds-section h1,
+.ds-section h2,
+.ds-section h3,
+.ds-table th,
+.ds-table td,
+.ds-form legend {
+    color: var(--ds-text-glass);
+}
+
+/* Valeurs et libellés des métriques */
+.ds-metric-value,
+.ds-metric-label {
+    color: var(--ds-text-glass);
+}
+
+/* Labels de formulaire */
+.ds-label {
+    color: var(--ds-text-glass);
+}
+
+/* ============================================================================
+   TEXTE NOIR ABSOLU sur tout le contenu des surfaces verre
+   Surcharge systématique de la couleur blanche héritée du body
+   ============================================================================ */
+.ds-card *,
+.ds-card-soft *,
+.ds-empty *,
+.ds-metric *,
+.ds-nav *,
+.ds-form *,
+.ds-section *,
+.ds-table-wrap *,
+.ds-table *,
+.ds-table-alerts *,
+.ds-flash *,
+.ds-input *,
+.ds-select * {
+    color: #000000 !important;
+}
+
+/* Surcharge spécifique pour les éléments qui pourraient échapper */
+.ds-card,
+.ds-card-soft,
+.ds-empty,
+.ds-metric,
+.ds-nav,
+.ds-form,
+.ds-section,
+.ds-table-wrap,
+.ds-table,
+.ds-table-alerts,
+.ds-flash {
+    color: #000000 !important;
+}
+
+/* ============================================================================
+   Texte NOIR forcé sur TOUS les éléments texte à l'intérieur des surfaces verre
+   Surcharge la couleur blanche du body pour les paragraphes, listes, liens, etc.
+   ============================================================================ */
+.ds-card p,
+.ds-card li,
+.ds-card span,
+.ds-card strong,
+.ds-card a,
+.ds-card .num,
+.ds-card em,
+.ds-card small,
+.ds-empty p,
+.ds-empty li,
+.ds-empty span,
+.ds-empty strong,
+.ds-metric-value,
+.ds-metric-label,
+.ds-section p,
+.ds-section li,
+.ds-section span,
+.ds-section strong,
+.ds-form p,
+.ds-form li,
+.ds-form span,
+.ds-form strong,
+.ds-nav p,
+.ds-nav span,
+.ds-table td,
+.ds-table th,
+.ds-table-alerts td,
+.ds-table-alerts th,
+.ds-flash p,
+.ds-flash span,
+.key-metric p,
+.key-metric span {
+    color: var(--ds-text-glass) !important;
+}
+
+/* Surcharge spécifique pour les montants .num dans les cartes */
+.ds-card .num,
+.ds-table .num {
+    color: var(--ds-text-glass) !important;
+}

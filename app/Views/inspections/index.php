@@ -13,12 +13,15 @@ $hasFilter = implode('', $filters) !== '';
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'inspections', 'user' => $user], null) ?>
 
-<h1>Contrôles techniques</h1>
-
-<p>
-    <?php if ($can['create']): ?><a href="/controles-techniques/nouveau">+ Ajouter un contrôle</a> · <?php endif; ?>
-    <a href="/controles-techniques?due_before=<?= e($soon) ?>">Échéances sous 30 jours</a>
-</p>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Contrôles techniques 🔍',
+    'icon' => '🔍',
+    'content' =>
+    '<p>' .
+    ($can['create'] ? '<a href="/controles-techniques/nouveau" class="ds-btn ds-btn-primary">+ Ajouter un contrôle 🔍</a> · ' : '') .
+    '<a href="/controles-techniques?due_before=' . e($soon) . '" class="ds-btn ds-btn-secondary">Échéances sous 30 jours ⏰</a>' .
+    '</p>',
+], null) ?>
 
 <form method="get" action="/controles-techniques">
     <label>Recherche
@@ -51,7 +54,7 @@ $hasFilter = implode('', $filters) !== '';
     <p><em>Aucun contrôle<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistré pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> contrôle(s).</p>
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Bus</th><th>Date du contrôle</th><th>Prochaine échéance</th><th>Résultat</th><th>Centre</th><th>Coût (DZD)</th><?php if ($can['edit']): ?><th>Actions</th><?php endif; ?></tr>
         </thead>
@@ -74,7 +77,7 @@ $hasFilter = implode('', $filters) !== '';
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

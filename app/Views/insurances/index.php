@@ -13,12 +13,15 @@ $hasFilter = implode('', $filters) !== '';
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'insurances', 'user' => $user], null) ?>
 
-<h1>Assurances</h1>
-
-<p>
-    <?php if ($can['create']): ?><a href="/assurances/nouveau">+ Ajouter une police</a> · <?php endif; ?>
-    <a href="/assurances?expires_before=<?= e($soon) ?>">Échéances sous 30 jours</a>
-</p>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Assurances 🛡️',
+    'icon' => '🛡️',
+    'content' =>
+    '<p>' .
+    ($can['create'] ? '<a href="/assurances/nouveau" class="ds-btn ds-btn-primary">+ Ajouter une police 🛡️</a> · ' : '') .
+    '<a href="/assurances?expires_before=' . e($soon) . '" class="ds-btn ds-btn-secondary">Échéances sous 30 jours ⏰</a>' .
+    '</p>',
+], null) ?>
 
 <form method="get" action="/assurances">
     <label>Recherche
@@ -51,7 +54,7 @@ $hasFilter = implode('', $filters) !== '';
     <p><em>Aucune police<?= $hasFilter ? ' ne correspond à ces critères' : ' enregistrée pour le moment' ?>.</em></p>
 <?php else: ?>
     <p><?= e($result['total']) ?> police(s).</p>
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Bus</th><th>Assureur</th><th>N° de police</th><th>Début</th><th>Échéance</th><th>Prime (DZD)</th><th>Statut</th><?php if ($can['edit']): ?><th>Actions</th><?php endif; ?></tr>
         </thead>
@@ -75,7 +78,7 @@ $hasFilter = implode('', $filters) !== '';
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

@@ -25,14 +25,13 @@ $action = static function (array $a) use ($can): string {
 $table = static function (array $alerts) use ($kindLabels, $severityLabels, $action): string {
     ob_start();
     ?>
-    <div class="table-wrap">
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap ds-table-alerts"><table class="ds-table ds-table-alerts">
         <thead><tr><th>Gravité</th><th>Type</th><th>Concerné</th><th>Détail</th><th>Action</th></tr></thead>
         <tbody>
             <?php foreach ($alerts as $a): ?>
-                <?php $sevClass = match ($a['severity']) { 'critical' => 'badge-critical', 'warning' => 'badge-warning', default => 'badge-info' }; ?>
+                <?php $sevClass = match ($a['severity']) { 'critical' => 'ds-badge-danger', 'warning' => 'ds-badge-warning', default => 'ds-badge-info' }; ?>
                 <tr>
-                    <td><span class="badge <?= $sevClass ?>"><strong><?= e($severityLabels[$a['severity']] ?? $a['severity']) ?></strong></span></td>
+                    <td><span class="ds-badge <?= $sevClass ?>"><strong><?= e($severityLabels[$a['severity']] ?? $a['severity']) ?></strong></span></td>
                     <td><?= e($kindLabels[$a['kind']] ?? $a['kind']) ?></td>
                     <td><?= e($a['label']) ?></td>
                     <td><?= e($a['message']) ?></td>
@@ -40,21 +39,22 @@ $table = static function (array $alerts) use ($kindLabels, $severityLabels, $act
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
-    </div>
+    </table></div>
     <?php
     return (string) ob_get_clean();
 };
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'alerts', 'user' => $user], null) ?>
 
-<h1>Alertes du parc</h1>
-
-<p>
-    <span class="badge badge-critical"><strong><?= e($counts['critical']) ?></strong></span> critique(s),
-    <span class="badge badge-warning"><strong><?= e($counts['warning']) ?></strong></span> à surveiller,
-    <span class="badge badge-info"><strong><?= e($counts['info']) ?></strong></span> information(s).
-</p>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Alertes du parc ⚠️',
+    'icon' => '⚠️',
+    'content' =>
+    '<p>' .
+    '<span class="ds-badge ds-badge-danger"><strong>' . e($counts['critical']) . '</strong> critique(s)</span>, ' .
+    '<span class="ds-badge ds-badge-warning"><strong>' . e($counts['warning']) . '</strong> à surveiller</span>, ' .
+    '<span class="ds-badge ds-badge-info"><strong>' . e($counts['info']) . '</strong> information(s).</p>',
+], null) ?>
 
 <form method="get" action="/alertes">
     <label>Gravité

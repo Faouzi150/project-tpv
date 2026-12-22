@@ -14,9 +14,16 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'fuel', 'user' => $user], null) ?>
 
-<h1>Carburant</h1>
-
-<?php if ($can['create']): ?><p><a href="/carburant/nouveau">+ Enregistrer un plein</a></p><?php endif; ?>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Carburant ⛽',
+    'icon' => '⛽',
+    'content' =>
+    ($can['create'] ? \App\Core\View::render('partials/ds-button', [
+        'label' => '+ Enregistrer un plein',
+        'variant' => 'primary',
+        'icon' => '➕',
+    ]) : ''),
+], null) ?>
 
 <form method="get" action="/carburant">
     <label>Du <input type="date" name="date_from" value="<?= e($filters['date_from']) ?>"></label>
@@ -60,7 +67,7 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
     <p class="empty"><em>Aucun plein sur cette période.</em></p>
 <?php else: ?>
     <div class="table-wrap">
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="ds-table-wrap"><table class="ds-table">
         <thead>
             <tr><th>Date</th><th>Bus</th><th>Chauffeur</th><th>Litres</th><th>Prix unitaire</th><th>Total (DZD)</th><th>Kilométrage</th><th>Station</th><?php if ($can['edit']): ?><th>Actions</th><?php endif; ?></tr>
         </thead>
@@ -79,8 +86,7 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
                 </tr>
             <?php endforeach; ?>
         </tbody>
-    </table>
-    </div>
+    </table></div>
     <?php if ($result['pages'] > 1): ?>
         <nav aria-label="Pagination"><p>Page <?= e($result['page']) ?> sur <?= e($result['pages']) ?>
             <?php if ($result['page'] > 1): ?>| <a href="<?= e($pageUrl($filters, $result['page'] - 1)) ?>">Précédent</a><?php endif; ?>

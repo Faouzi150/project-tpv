@@ -21,10 +21,14 @@ $filterParams  = ['list_role' => $filterRole, 'list_q' => $filterQuery];
 ?>
 <?= \App\Core\View::render('partials/fleet_nav', ['active' => 'users', 'user' => $user], null) ?>
 
-<h1>Utilisateurs &amp; Comptes</h1>
-
-<p>Réservé aux administrateurs de l’entreprise. Créez les comptes de connexion de vos chauffeurs, comptables et autres collaborateurs, réinitialisez leurs mots de passe et activez/désactivez leurs accès — sans jamais supprimer les fiches ni l’historique.</p>
-<p><a href="/chauffeurs">Chauffeurs</a> · <a href="/finances">Finances</a></p>
+<?= \App\Core\View::render('partials/glass-card', [
+    'title' => 'Utilisateurs &amp; Comptes 👥',
+    'icon' => '👥',
+    'subtitle' => 'Créez les comptes de connexion de vos chauffeurs, comptables et autres collaborateurs.',
+    'content' =>
+    '<p>Réservé aux administrateurs de l’entreprise. Créez les comptes de connexion de vos chauffeurs, comptables et autres collaborateurs, réinitialisez leurs mots de passe et activez/désactivez leurs accès — sans jamais supprimer les fiches ni l’historique.</p>' .
+    '<p><a href="/chauffeurs">🚌 Chauffeurs</a> · <a href="/finances">💰 Finances</a></p>',
+], null) ?>
 
 <?php if (isset($errors['_global'])): ?>
     <p role="alert" class="form-error"><strong>Erreur :</strong> <?= e($errors['_global']) ?></p>
@@ -110,26 +114,26 @@ $filterParams  = ['list_role' => $filterRole, 'list_q' => $filterQuery];
                     <td><?= e($u['email']) ?></td>
                     <td>
                         <?php if (($u['role_name'] ?? null) !== null): ?>
-                            <span class="badge badge-neutral"><?= e($u['role_name']) ?></span>
+                            <span class="ds-badge ds-badge-neutral"><?= e($u['role_name']) ?></span>
                         <?php else: ?>
                             —
                         <?php endif; ?>
                     </td>
                     <td>
                         <?php if ($u['status'] === 'active'): ?>
-                            <span class="badge badge-success">Actif</span>
+                            <span class="ds-badge ds-badge-success">Actif ✅</span>
                         <?php elseif ($u['status'] === 'disabled'): ?>
-                            <span class="badge badge-danger">Désactivé</span>
+                            <span class="ds-badge ds-badge-danger">Désactivé ❌</span>
                         <?php else: ?>
-                            <span class="badge badge-warning">En attente</span>
+                            <span class="ds-badge ds-badge-warning">En attente ⏳</span>
                         <?php endif; ?>
                     </td>
                     <td>
                         <?php if (($u['role_code'] ?? null) === 'driver'): ?>
                             <?php if (($u['driver_sheet_id'] ?? null) !== null): ?>
-                                <span class="badge badge-success">Lié</span><br><small><?= e($u['sheet_last_name']) ?> <?= e($u['sheet_first_name']) ?></small>
+                                <span class="ds-badge ds-badge-success">Lié ✅</span><br><small><?= e($u['sheet_last_name']) ?> <?= e($u['sheet_first_name']) ?></small>
                             <?php else: ?>
-                                <span class="badge badge-warning">Non lié</span>
+                                <span class="ds-badge ds-badge-warning">Non lié ⚠️</span>
                             <?php endif; ?>
                         <?php else: ?>
                             —

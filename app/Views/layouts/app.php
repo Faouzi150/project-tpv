@@ -11,6 +11,7 @@ use App\Core\Session;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="/assets/css/saas-tokens.css">
+    <link rel="stylesheet" href="/assets/css/design-system.css">
     <title><?= e($title ?? 'Transport SaaS') ?></title>
 </head>
 <body>
