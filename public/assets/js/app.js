@@ -401,13 +401,170 @@
     }
 
     /**
+     * 5. Notifications Toast modernes (conversion automatique des flashs serveur).
+     */
+    function getToastContainer() {
+        let container = document.querySelector('.js-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'js-toast-container';
+            container.setAttribute('aria-live', 'polite');
+            container.setAttribute('aria-relevant', 'additions');
+            document.body.appendChild(container);
+        }
+        return container;
+    }
+
+    function showToast(message, type = 'info') {
+        const container = getToastContainer();
+        const toast = document.createElement('div');
+        const normalized = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+        toast.className = `js-toast js-toast-${normalized}`;
+        toast.setAttribute('role', normalized === 'error' ? 'alert' : 'status');
+
+        const text = document.createElement('span');
+        text.className = 'js-toast-message';
+        text.textContent = message;
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'js-toast-close';
+        close.setAttribute('aria-label', 'Fermer la notification');
+        close.textContent = '×';
+
+        let timer = null;
+        const removeToast = () => {
+            if (timer) clearTimeout(timer);
+            toast.classList.add('js-toast-leaving');
+            window.setTimeout(() => toast.remove(), 220);
+        };
+
+        close.addEventListener('click', removeToast);
+        toast.addEventListener('mouseenter', () => {
+            if (timer) clearTimeout(timer);
+        });
+        toast.addEventListener('mouseleave', () => {
+            timer = window.setTimeout(removeToast, 3000);
+        });
+
+        toast.appendChild(text);
+        toast.appendChild(close);
+        container.appendChild(toast);
+        timer = window.setTimeout(removeToast, 6000);
+    }
+
+    function initToasts() {
+        window.AppToast = { show: showToast };
+        document.querySelectorAll('body > p[role="status"]').forEach((flash) => {
+            const msg = flash.textContent.trim();
+            const type = flash.getAttribute('data-type') || 'info';
+            if (msg !== '') {
+                showToast(msg, type);
+                flash.remove();
+            }
+        });
+    }
+
+    /**
+     * 6. Modale de confirmation pour suppressions et actions critiques.
+     */
+    function openConfirmModal(message, onConfirm) {
+        const overlay = document.createElement('div');
+        overlay.className = 'js-modal-overlay';
+
+        const dialog = document.createElement('div');
+        dialog.className = 'js-modal';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'js-modal-title');
+
+        const title = document.createElement('h3');
+        title.id = 'js-modal-title';
+        title.className = 'js-modal-title';
+        title.textContent = 'Confirmation requise';
+
+        const body = document.createElement('p');
+        body.className = 'js-modal-body';
+        body.textContent = message;
+
+        const actions = document.createElement('div');
+        actions.className = 'js-modal-actions';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ds-btn ds-btn-secondary';
+        cancelBtn.textContent = 'Annuler';
+
+        const confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'ds-btn ds-btn-danger';
+        confirmBtn.textContent = 'Confirmer';
+
+        const close = () => {
+            document.removeEventListener('keydown', onKeyDown);
+            overlay.remove();
+        };
+
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                close();
+            }
+        };
+
+        cancelBtn.addEventListener('click', close);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) close();
+        });
+        confirmBtn.addEventListener('click', () => {
+            close();
+            onConfirm();
+        });
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(confirmBtn);
+        dialog.appendChild(title);
+        dialog.appendChild(body);
+        dialog.appendChild(actions);
+        overlay.appendChild(dialog);
+        document.body.appendChild(overlay);
+        document.addEventListener('keydown', onKeyDown);
+        cancelBtn.focus();
+    }
+
+    function initConfirmModals() {
+        document.querySelectorAll('form').forEach((form) => {
+            const action = (form.getAttribute('action') || '').toLowerCase();
+            if (action.includes('/logout')) return;
+
+            const isDelete = !!form.querySelector('input[name="_method"][value="DELETE"]');
+            const customMsg = form.getAttribute('data-confirm');
+            if (!isDelete && !customMsg) return;
+
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.jsConfirmed === '1') return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                const msg = customMsg || 'Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.';
+                openConfirmModal(msg, () => {
+                    form.dataset.jsConfirmed = '1';
+                    form.submit();
+                });
+            }, true);
+        });
+    }
+
+    /**
      * Initialisation principale une fois le DOM prêt.
      */
     function init() {
         initPasswordToggles();
         initRealtimeValidation();
+        initConfirmModals();
         initFormSubmissionGuard();
         initInteractiveTables();
+        initToasts();
     }
 
     if (document.readyState === 'loading') {

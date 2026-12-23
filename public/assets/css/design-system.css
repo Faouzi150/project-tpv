@@ -1446,3 +1446,141 @@ th.js-sortable[aria-sort="descending"]::after {
     font-weight: 600;
     color: inherit;
 }
+
+/* ============================================================================
+   Phase 3 JS — Notifications Toast & Modale de confirmation
+   ============================================================================ */
+.js-toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-width: min(380px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+.js-toast {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0f172a;
+    background: #dbeafe;
+    pointer-events: auto;
+    animation: js-toast-in 0.22s ease-out;
+}
+
+.js-toast-success {
+    background: #dcfce7;
+    color: #14532d;
+    border-color: #86efac;
+}
+
+.js-toast-error {
+    background: #fee2e2;
+    color: #7f1d1d;
+    border-color: #fca5a5;
+}
+
+.js-toast-warning {
+    background: #fef3c7;
+    color: #78350f;
+    border-color: #fcd34d;
+}
+
+.js-toast-info {
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-color: #93c5fd;
+}
+
+.js-toast-leaving {
+    opacity: 0;
+    transform: translateX(16px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.js-toast-close {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+    min-height: auto;
+}
+
+@keyframes js-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.js-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+}
+
+.js-modal {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 1.5rem;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
+}
+
+.js-modal-title {
+    margin: 0 0 0.6rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.js-modal-body {
+    margin: 0 0 1.25rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #334155;
+}
+
+.js-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+}
+
+.js-modal-actions .ds-btn-secondary {
+    color: #0f172a;
+    background: #e2e8f0;
+    border-color: #94a3b8;
+}
+
+.js-modal-actions .ds-btn-secondary:hover {
+    background: #cbd5e1;
+}
