@@ -175,6 +175,15 @@ $filterParams  = ['list_role' => $filterRole, 'list_q' => $filterQuery];
                                 <button type="submit">Activer l’accès</button>
                             <?php endif; ?>
                         </form>
+                        <?php if ((int) $u['id'] !== $currentUserId): ?>
+                            <form method="post" action="/utilisateurs/<?= e((int) $u['id']) ?>/supprimer" data-confirm="Supprimer définitivement le compte de <?= e(trim((string) $u['first_name'] . ' ' . (string) $u['last_name'])) ?> (<?= e((string) $u['email']) ?>) ? La fiche chauffeur éventuelle sera conservée et déliée.">
+                                <?= csrf_field() ?>
+                                <?php foreach ($filterParams as $k => $v): ?>
+                                    <input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>">
+                                <?php endforeach; ?>
+                                <button type="submit" class="ds-btn ds-btn-danger ds-btn-sm">Supprimer le compte</button>
+                            </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

@@ -161,6 +161,22 @@ final class UserAccountController
         return Response::redirect($this->listUrl($roleFilter, $query));
     }
 
+    /** Supprime un compte utilisateur (suppression logique ; délie la fiche chauffeur éventuelle). */
+    public function destroy(Request $request, int $userId): Response
+    {
+        [$roleFilter, $query] = $this->filtersFromPost($request);
+
+        try {
+            (new UserAccountService())->deleteAccount($userId, (int) (Auth::id() ?? 0));
+        } catch (BusinessRuleException $e) {
+            return $this->flashError($e->getMessage(), $this->listUrl($roleFilter, $query));
+        }
+
+        Audit::log('user.account_deleted', 'users', $userId, null, null);
+        Session::flash('success', 'Le compte utilisateur a été supprimé. La fiche chauffeur éventuelle a été conservée et déliée.');
+        return Response::redirect($this->listUrl($roleFilter, $query));
+    }
+
     /**
      * @param array<string, string> $old
      * @param array<string, string> $errors

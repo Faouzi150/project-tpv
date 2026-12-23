@@ -257,6 +257,35 @@ final class UserAccountService
     }
 
     /**
+     * Supprime (suppression logique) un compte utilisateur de l'entreprise et délie
+     * toute fiche chauffeur associée. Un administrateur ne peut pas se supprimer lui-même.
+     *
+     * @throws BusinessRuleException USER_ACCOUNT_SELF_DELETE (auto-suppression)
+     * @throws NotFoundException compte absent ou d'une autre entreprise
+     * @throws RuntimeException aucun acteur connecté identifié
+     */
+    public function deleteAccount(int $userId, int $actorUserId): void
+    {
+        if ($actorUserId <= 0) {
+            throw new RuntimeException('Administrateur connecté introuvable.');
+        }
+        $this->findUserOrFail($userId);
+        if ($userId === $actorUserId) {
+            throw new BusinessRuleException('USER_ACCOUNT_SELF_DELETE', 'Vous ne pouvez pas supprimer votre propre compte administrateur.');
+        }
+        Database::transaction(function () use ($userId): void {
+            Database::execute(
+                'UPDATE drivers SET user_id = NULL WHERE company_id = ? AND user_id = ?',
+                [$this->tenant->id(), $userId]
+            );
+            Database::execute(
+                "UPDATE users SET status = 'disabled', deleted_at = CURRENT_TIMESTAMP, failed_logins = 0, locked_until = NULL WHERE company_id = ? AND id = ? AND deleted_at IS NULL",
+                [$this->tenant->id(), $userId]
+            );
+        });
+    }
+
+    /**
      * Retrouve un compte utilisateur de cette entreprise.
      *
      * @return array<string, mixed> ligne de la table users

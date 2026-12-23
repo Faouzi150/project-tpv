@@ -83,6 +83,7 @@ return static function (Router $router): void {
         $r->post('/utilisateurs', [UserAccountController::class, 'store'], [RoleMiddleware::class . ':company_admin']);
         $r->post('/utilisateurs/{userId:int}/mot-de-passe', [UserAccountController::class, 'resetPassword'], [RoleMiddleware::class . ':company_admin']);
         $r->post('/utilisateurs/{userId:int}/statut', [UserAccountController::class, 'toggleStatus'], [RoleMiddleware::class . ':company_admin']);
+        $r->post('/utilisateurs/{userId:int}/supprimer', [UserAccountController::class, 'destroy'], [RoleMiddleware::class . ':company_admin']);
         // Ancienne page « Comptes chauffeurs » : redirige vers la console unifiée (compatibilité des anciens liens)
         $r->get('/chauffeurs/comptes', [UserAccountController::class, 'legacyDriversAccountsRedirect'], [RoleMiddleware::class . ':company_admin']);
     });
