@@ -143,7 +143,13 @@
     }
 
     /**
-     * 2. Bouton afficher / masquer pour tous les champs mot de passe.
+     * Icônes SVG Lucide (eye / eye-off), 100 % locales et compatibles CSP.
+     */
+    const ICON_EYE = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+    const ICON_EYE_OFF = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+
+    /**
+     * 2. Bouton afficher / masquer (icônes Lucide eye / eye-off) pour tous les champs mot de passe.
      */
     function initPasswordToggles() {
         document.querySelectorAll('input[type="password"]').forEach((input) => {
@@ -160,7 +166,7 @@
             toggle.className = 'js-password-toggle';
             toggle.setAttribute('aria-label', 'Afficher le mot de passe');
             toggle.setAttribute('aria-pressed', 'false');
-            toggle.textContent = 'Afficher';
+            toggle.innerHTML = ICON_EYE;
 
             toggle.addEventListener('click', () => {
                 const isHidden = input.type === 'password';
@@ -170,7 +176,7 @@
                     'aria-label',
                     isHidden ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
                 );
-                toggle.textContent = isHidden ? 'Masquer' : 'Afficher';
+                toggle.innerHTML = isHidden ? ICON_EYE_OFF : ICON_EYE;
                 input.focus();
             });
 
