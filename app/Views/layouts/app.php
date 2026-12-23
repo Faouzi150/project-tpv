@@ -10,9 +10,9 @@ use App\Core\Session;
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="/assets/css/saas-tokens.css">
-    <link rel="stylesheet" href="/assets/css/design-system.css">
-    <script src="/assets/js/app.js" defer></script>
+    <link rel="stylesheet" href="/assets/css/saas-tokens.css?v=<?= @filemtime(__DIR__ . '/../../../public/assets/css/saas-tokens.css') ?: '1' ?>">
+    <link rel="stylesheet" href="/assets/css/design-system.css?v=<?= @filemtime(__DIR__ . '/../../../public/assets/css/design-system.css') ?: '1' ?>">
+    <script src="/assets/js/app.js?v=<?= @filemtime(__DIR__ . '/../../../public/assets/js/app.js') ?: '1' ?>" defer></script>
     <title><?= e($title ?? 'Transport SaaS') ?></title>
 </head>
 <body>
