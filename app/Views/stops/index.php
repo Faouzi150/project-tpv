@@ -17,6 +17,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/arrets?' . http_bu
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Ajouter un arrêt',
+        'href' => '/arrets/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

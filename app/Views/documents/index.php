@@ -19,6 +19,7 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Envoyer un document',
+        'href' => '/documents/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

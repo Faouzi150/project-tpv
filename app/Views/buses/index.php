@@ -27,6 +27,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/bus?' . http_build
     ]) .
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Ajouter un bus',
+        'href' => '/bus/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : '') .

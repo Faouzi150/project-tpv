@@ -20,6 +20,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Créer un départ',
+        'href' => '/departs/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : '') .

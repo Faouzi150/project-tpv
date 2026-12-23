@@ -22,6 +22,7 @@ $hasFilter = implode('', $filters) !== '';
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Déclarer un incident',
+        'href' => '/incidents/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

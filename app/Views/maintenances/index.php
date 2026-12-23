@@ -19,6 +19,7 @@ $hasFilter = implode('', $filters) !== '';
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Programmer une maintenance',
+        'href' => '/maintenances/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

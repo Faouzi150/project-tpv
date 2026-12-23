@@ -20,6 +20,7 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Enregistrer un plein',
+        'href' => '/carburant/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

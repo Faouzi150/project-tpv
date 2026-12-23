@@ -26,6 +26,7 @@ $hasFilter = $filters['q'] !== '' || $filters['route_id'] !== '' || $filters['is
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Créer un service',
+        'href' => '/services/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),

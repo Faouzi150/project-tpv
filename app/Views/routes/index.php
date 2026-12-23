@@ -19,6 +19,7 @@ $hm = static fn (int $m): string => intdiv($m, 60) . ' h ' . str_pad((string) ($
     'content' =>
     ($can['create'] ? \App\Core\View::render('partials/ds-button', [
         'label' => '+ Créer une ligne',
+        'href' => '/lignes/nouveau',
         'variant' => 'primary',
         'icon' => '➕',
     ]) : ''),
