@@ -80,7 +80,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/bus?' . http_build
             '<td><span class="ds-badge ds-badge-' . ($bus['status'] === 'actif' ? 'success' : 'neutral') . '">' . e($statusLabels[$bus['status']] ?? $bus['status']) . '</span></td>' .
             $actions .
             '</tr>';
-    }), $result['items']) .
+    }, $result['items'])) .
     '</tbody></table></div>' .
     ($result['pages'] > 1 ?
     '<nav aria-label="Pagination" class="ds-mt-1"><p>' .
