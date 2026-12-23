@@ -1291,40 +1291,69 @@ textarea:focus-visible {
    ============================================================================ */
 .js-password-wrap {
     position: relative;
-    display: inline-flex;
-    align-items: center;
+    display: block;
     width: 100%;
+    margin: 0;
 }
 
 .js-password-wrap > input {
     width: 100%;
+    margin: 0;
     padding-right: 2.75rem;
+    box-sizing: border-box;
 }
 
-.js-password-toggle {
+.js-password-wrap > button.js-password-toggle,
+form .js-password-wrap > button.js-password-toggle {
     position: absolute;
-    right: 0.35rem;
+    right: 0.5rem;
     top: 50%;
     transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
     padding: 0;
-    min-height: auto;
-    color: var(--ds-text-glass-muted);
+    color: #64748b;
     background: transparent;
-    border: none;
-    border-radius: 6px;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: none;
     cursor: pointer;
     line-height: 1;
+    z-index: 2;
 }
 
-.js-password-toggle:hover,
-.js-password-toggle:focus-visible {
-    color: var(--ds-text-glass);
+.js-password-wrap > button.js-password-toggle:hover,
+form .js-password-wrap > button.js-password-toggle:hover {
+    color: #0f172a;
     background: rgba(15, 23, 42, 0.08);
+    border: 0;
+}
+
+.js-password-wrap > button.js-password-toggle:focus-visible,
+form .js-password-wrap > button.js-password-toggle:focus-visible {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.08);
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 1px;
+}
+
+.js-password-wrap > button.js-password-toggle:active,
+form .js-password-wrap > button.js-password-toggle:active {
+    background: rgba(15, 23, 42, 0.14);
+    transform: translateY(-50%);
+}
+
+.js-password-wrap > button.js-password-toggle svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
 }
 
 .js-field-error {
