@@ -200,12 +200,214 @@
     }
 
     /**
+     * 4. Tableaux interactifs : recherche instantanée, tri des colonnes et pagination client.
+     */
+    function parseSortValue(text) {
+        const clean = text.trim();
+        if (clean === '' || clean === '—' || clean === '-') return { type: 'empty', val: '' };
+
+        // Date dd/mm/yyyy ou dd/mm/yyyy HH:mm
+        const frDate = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (frDate) {
+            return { type: 'num', val: Number(`${frDate[3]}${frDate[2]}${frDate[1]}`) };
+        }
+        // Date ISO yyyy-mm-dd
+        const isoDate = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoDate) {
+            return { type: 'num', val: Number(`${isoDate[1]}${isoDate[2]}${isoDate[3]}`) };
+        }
+        // Nombre / montant DZD / km / %
+        const numCandidate = clean
+            .replace(/[\s\u00A0\u202F]/g, '')
+            .replace(/(DZD|DA|km|L\/100km|%|€|\$)$/i, '')
+            .replace(',', '.');
+        if (/^-?\d+(\.\d+)?$/.test(numCandidate)) {
+            return { type: 'num', val: Number(numCandidate) };
+        }
+        return { type: 'str', val: clean.toLowerCase() };
+    }
+
+    function initInteractiveTables() {
+        const PAGE_SIZE = 15;
+        document.querySelectorAll('.ds-table-wrap > table, .table-wrap > table').forEach((table) => {
+            const tbody = table.tBodies[0];
+            if (!tbody) return;
+            const allRows = Array.from(tbody.rows);
+            if (allRows.length < 2) return;
+
+            const wrap = table.parentElement;
+            const hasServerPagination =
+                wrap.nextElementSibling &&
+                wrap.nextElementSibling.tagName === 'NAV' &&
+                /pagination/i.test(wrap.nextElementSibling.getAttribute('aria-label') || '');
+
+            let filteredRows = allRows.slice();
+            let currentPage = 1;
+
+            // Barre de recherche instantanée
+            const toolbar = document.createElement('div');
+            toolbar.className = 'js-table-toolbar';
+
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'js-table-search';
+            search.placeholder = 'Rechercher dans ce tableau…';
+            search.setAttribute('aria-label', 'Rechercher dans ce tableau');
+
+            const countEl = document.createElement('span');
+            countEl.className = 'js-table-count';
+            countEl.setAttribute('aria-live', 'polite');
+
+            toolbar.appendChild(search);
+            toolbar.appendChild(countEl);
+            wrap.parentNode.insertBefore(toolbar, wrap);
+
+            // Contrôles de pagination client (uniquement si > PAGE_SIZE et pas de pagination serveur)
+            let pager = null;
+            let prevBtn = null;
+            let nextBtn = null;
+            let pageInfo = null;
+            if (!hasServerPagination && allRows.length > PAGE_SIZE) {
+                pager = document.createElement('nav');
+                pager.className = 'js-table-pager';
+                pager.setAttribute('aria-label', 'Pagination du tableau');
+
+                prevBtn = document.createElement('button');
+                prevBtn.type = 'button';
+                prevBtn.className = 'ds-btn ds-btn-secondary ds-btn-sm';
+                prevBtn.textContent = 'Précédent';
+
+                pageInfo = document.createElement('span');
+                pageInfo.className = 'js-table-page-info';
+
+                nextBtn = document.createElement('button');
+                nextBtn.type = 'button';
+                nextBtn.className = 'ds-btn ds-btn-secondary ds-btn-sm';
+                nextBtn.textContent = 'Suivant';
+
+                prevBtn.addEventListener('click', () => {
+                    if (currentPage > 1) {
+                        currentPage--;
+                        render();
+                    }
+                });
+                nextBtn.addEventListener('click', () => {
+                    const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+                    if (currentPage < totalPages) {
+                        currentPage++;
+                        render();
+                    }
+                });
+
+                pager.appendChild(prevBtn);
+                pager.appendChild(pageInfo);
+                pager.appendChild(nextBtn);
+                wrap.parentNode.insertBefore(pager, wrap.nextSibling);
+            }
+
+            function render() {
+                const total = filteredRows.length;
+                const usePager = pager !== null;
+                const totalPages = usePager ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1;
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const start = usePager ? (currentPage - 1) * PAGE_SIZE : 0;
+                const end = usePager ? start + PAGE_SIZE : total;
+                const visibleSet = new Set(filteredRows.slice(start, end));
+
+                allRows.forEach((row) => {
+                    row.hidden = !visibleSet.has(row);
+                });
+
+                countEl.textContent =
+                    total === allRows.length
+                        ? `${total} ligne${total > 1 ? 's' : ''}`
+                        : `${total} / ${allRows.length} ligne${allRows.length > 1 ? 's' : ''}`;
+
+                if (usePager) {
+                    pager.hidden = total <= PAGE_SIZE;
+                    pageInfo.textContent = `Page ${currentPage} sur ${totalPages}`;
+                    prevBtn.disabled = currentPage <= 1;
+                    nextBtn.disabled = currentPage >= totalPages;
+                }
+            }
+
+            search.addEventListener('input', () => {
+                const q = search.value.trim().toLowerCase();
+                filteredRows = q === ''
+                    ? allRows.slice()
+                    : allRows.filter((row) => row.textContent.toLowerCase().includes(q));
+                currentPage = 1;
+                render();
+            });
+
+            // Tri au clic sur les en-têtes thead th
+            const thead = table.tHead;
+            if (thead && thead.rows[0]) {
+                const headers = Array.from(thead.rows[0].cells);
+                headers.forEach((th, colIdx) => {
+                    const label = th.textContent.trim().toLowerCase();
+                    if (label === '' || label === 'actions' || label === 'action') return;
+                    th.classList.add('js-sortable');
+                    th.setAttribute('aria-sort', 'none');
+                    th.setAttribute('tabindex', '0');
+
+                    const doSort = () => {
+                        const asc = th.getAttribute('aria-sort') !== 'ascending';
+                        headers.forEach((h) => {
+                            if (h !== th && h.classList.contains('js-sortable')) {
+                                h.setAttribute('aria-sort', 'none');
+                            }
+                        });
+                        th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+
+                        const compare = (a, b) => {
+                            const pa = parseSortValue(a.cells[colIdx]?.textContent || '');
+                            const pb = parseSortValue(b.cells[colIdx]?.textContent || '');
+                            if (pa.type === 'empty' && pb.type === 'empty') return 0;
+                            if (pa.type === 'empty') return 1;
+                            if (pb.type === 'empty') return -1;
+                            let res;
+                            if (pa.type === 'num' && pb.type === 'num') {
+                                res = pa.val - pb.val;
+                            } else {
+                                res = String(pa.val).localeCompare(String(pb.val), 'fr', {
+                                    sensitivity: 'base',
+                                    numeric: true,
+                                });
+                            }
+                            return asc ? res : -res;
+                        };
+
+                        allRows.sort(compare);
+                        filteredRows.sort(compare);
+                        allRows.forEach((row) => tbody.appendChild(row));
+                        currentPage = 1;
+                        render();
+                    };
+
+                    th.addEventListener('click', doSort);
+                    th.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            doSort();
+                        }
+                    });
+                });
+            }
+
+            render();
+        });
+    }
+
+    /**
      * Initialisation principale une fois le DOM prêt.
      */
     function init() {
         initPasswordToggles();
         initRealtimeValidation();
         initFormSubmissionGuard();
+        initInteractiveTables();
     }
 
     if (document.readyState === 'loading') {
