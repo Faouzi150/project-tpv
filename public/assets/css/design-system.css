@@ -1584,3 +1584,51 @@ th.js-sortable[aria-sort="descending"]::after {
 .js-modal-actions .ds-btn-secondary:hover {
     background: #cbd5e1;
 }
+
+/* ============================================================================
+   Phase 4 JS — Transitions discrètes & responsive mobile
+   ============================================================================ */
+.ds-btn,
+.main-nav a,
+.js-password-toggle {
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+
+.ds-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+details > summary {
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+details > summary:hover {
+    opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+    .js-toast-container {
+        top: 0.75rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        max-width: none;
+    }
+
+    .js-table-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .js-table-search {
+        max-width: none;
+    }
+
+    .js-modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .js-modal-actions .ds-btn {
+        width: 100%;
+    }
+}

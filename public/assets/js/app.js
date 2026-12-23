@@ -556,6 +556,37 @@
     }
 
     /**
+     * 7. Menus / panneaux repliables (<details>) : fermeture au clic extérieur et avec Échap.
+     */
+    function initDropdowns() {
+        document.addEventListener('click', (event) => {
+            document.querySelectorAll('details[open]').forEach((details) => {
+                if (!details.contains(event.target)) {
+                    details.removeAttribute('open');
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('details[open]').forEach((details) => {
+                    details.removeAttribute('open');
+                });
+            }
+        });
+
+        document.querySelectorAll('details').forEach((details) => {
+            details.addEventListener('toggle', () => {
+                if (!details.open) return;
+                const scope = details.closest('table, section, main') || document;
+                scope.querySelectorAll('details[open]').forEach((other) => {
+                    if (other !== details) other.removeAttribute('open');
+                });
+            });
+        });
+    }
+
+    /**
      * Initialisation principale une fois le DOM prêt.
      */
     function init() {
@@ -565,6 +596,7 @@
         initFormSubmissionGuard();
         initInteractiveTables();
         initToasts();
+        initDropdowns();
     }
 
     if (document.readyState === 'loading') {
