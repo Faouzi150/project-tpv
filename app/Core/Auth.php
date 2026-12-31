@@ -87,119 +87,69 @@ final class Auth
         $maxAttempts = (int) Config::get('security.login.max_attempts', 5);
         $lockMinutes = (int) Config::get('security.login.lock_minutes', 15);
 
-        $row = Database::selectOne(
-            'SELECT u.*, c.status AS company_status, c.name AS company_name
-             FROM users u
-             LEFT JOIN companies c ON c.id = u.company_id
-             WHERE u.email = ? AND u.deleted_at IS NULL',
-            [$email]
-        );
+        $failure = ['success' => false, 'error' => 'Identifiants incorrects.'];
+        // Serialize the account counter; do not open a session until the transaction commits.
+        $identity = Database::transaction(static function () use ($email, $password, $maxAttempts, $lockMinutes): ?array {
+            $row = Database::selectOne(
+                'SELECT u.*, c.status AS company_status
+                 FROM users u
+                 LEFT JOIN companies c ON c.id = u.company_id AND c.deleted_at IS NULL
+                 WHERE u.email = ? AND u.deleted_at IS NULL FOR UPDATE OF u',
+                [$email]
+            );
 
-        if ($row === null) {
-            password_verify($password, '$2y$12$e0MYzXyjpJS7pd0RVv.2U.NqE6psoQ1U4z46L4xVp/yvN1Z.42U2S');
-            Audit::log('auth.failed', 'users', null, null, ['email' => $email, 'reason' => 'unknown_user']);
-            return ['success' => false, 'error' => 'Identifiants incorrects.'];
+            $now = new DateTimeImmutable('now');
+            $valid = password_verify($password, $row['password_hash'] ?? '$2y$12$e0MYzXyjpJS7pd0RVv.2U.NqE6psoQ1U4z46L4xVp/yvN1Z.42U2S');
+            if ($row === null) {
+                Audit::log('auth.failed', 'users');
+                return null;
+            }
+            $id = (int) $row['id'];
+            $until = $row['locked_until'] ? new DateTimeImmutable($row['locked_until']) : null;
+            if ($until !== null && $until > $now) {
+                Audit::log('auth.locked_attempt', 'users', $id);
+                return null;
+            }
+            if (!$valid) {
+                $count = ($until === null ? (int) $row['failed_logins'] : 0) + 1;
+                $lock = $count >= $maxAttempts ? $now->modify("+$lockMinutes minutes")->format('Y-m-d H:i:s') : null;
+                Database::execute('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?', [$count, $lock, $id]);
+                Audit::log('auth.failed', 'users', $id);
+                if ($lock !== null) {
+                    Logger::warning('auth.lockout', ['user_id' => $id]);
+                }
+                return null;
+            }
+            if (!AdminCertificate::allows($id, $row['user_type'])) {
+                Audit::log('auth.certificate_refused', 'users', $id);
+                Logger::warning('request.denied', ['user_id' => $id]);
+                return null;
+            }
+            if ($row['status'] !== 'active' || ($row['user_type'] === 'company' && $row['company_status'] !== 'active')) {
+                Audit::log('auth.inactive_attempt', 'users', $id);
+                return null;
+            }
+            if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
+                $row['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
+                Database::execute('UPDATE users SET password_hash = ? WHERE id = ?', [$row['password_hash'], $id]);
+            }
+            Database::execute('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?', [$now->format('Y-m-d H:i:s'), $id]);
+            return [$id, hash('sha256', $row['password_hash'])];
+        });
+        if ($identity === null) {
+            return $failure;
         }
 
-        $userId = (int) $row['id'];
-        $now = new DateTimeImmutable('now');
-
-        if (!empty($row['locked_until'])) {
-            $lockedUntil = new DateTimeImmutable((string) $row['locked_until']);
-            if ($lockedUntil > $now) {
-                $diff = $lockedUntil->getTimestamp() - $now->getTimestamp();
-                $minutes = (int) ceil($diff / 60);
-                Audit::log('auth.locked_attempt', 'users', $userId, null, ['email' => $email]);
-                return [
-                    'success' => false,
-                    'locked'  => true,
-                    'error'   => sprintf('Compte temporairement verrouillé pour des raisons de sécurité. Réessayez dans %d minute(s).', $minutes),
-                ];
-            }
-            Database::execute('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [$userId]);
-            $row['failed_logins'] = 0;
-            $row['locked_until'] = null;
-        }
-
-        if ($row['status'] !== 'active') {
-            Audit::log('auth.inactive_attempt', 'users', $userId, null, ['status' => $row['status']]);
-            $msg = $row['status'] === 'disabled'
-                ? 'Ce compte a été désactivé. Veuillez contacter un administrateur.'
-                : 'Votre compte est en attente d\'activation par un administrateur.';
-            return ['success' => false, 'error' => $msg];
-        }
-
-        if ($row['user_type'] === 'company') {
-            $companyStatus = (string) ($row['company_status'] ?? '');
-            if ($companyStatus === 'pending') {
-                Audit::log('auth.company_pending', 'users', $userId, null, ['company_id' => $row['company_id']]);
-                return ['success' => false, 'error' => 'Votre entreprise est en attente de validation par le Super Administrateur.'];
-            }
-            if ($companyStatus === 'suspended') {
-                Audit::log('auth.company_suspended', 'users', $userId, null, ['company_id' => $row['company_id']]);
-                return ['success' => false, 'error' => 'L\'accès de votre entreprise est temporairement suspendu. Contactez le support.'];
-            }
-            if ($companyStatus === 'closed') {
-                Audit::log('auth.company_closed', 'users', $userId, null, ['company_id' => $row['company_id']]);
-                return ['success' => false, 'error' => 'Le compte de votre entreprise est fermé.'];
-            }
-        }
-
-        if (!password_verify($password, (string) $row['password_hash'])) {
-            $failedLogins = ((int) $row['failed_logins']) + 1;
-            $lockedSql = '';
-            $params = [$failedLogins];
-
-            if ($failedLogins >= $maxAttempts) {
-                $lockedUntilStr = $now->modify(sprintf('+%d minutes', $lockMinutes))->format('Y-m-d H:i:s');
-                $lockedSql = ', locked_until = ?';
-                $params[] = $lockedUntilStr;
-            }
-            $params[] = $userId;
-
-            Database::execute("UPDATE users SET failed_logins = ?{$lockedSql} WHERE id = ?", $params);
-
-            Audit::log('auth.failed', 'users', $userId, null, [
-                'email'         => $email,
-                'failed_logins' => $failedLogins,
-                'locked'        => $failedLogins >= $maxAttempts,
-            ]);
-
-            if ($failedLogins >= $maxAttempts) {
-                return [
-                    'success' => false,
-                    'locked'  => true,
-                    'error'   => sprintf('Trop de tentatives infructueuses. Votre compte est verrouillé pour %d minutes.', $lockMinutes),
-                ];
-            }
-
-            $remaining = $maxAttempts - $failedLogins;
-            return [
-                'success' => false,
-                'error'   => sprintf('Identifiants incorrects. %d tentative(s) restante(s) avant verrouillage.', $remaining),
-            ];
-        }
-
-        if (password_needs_rehash((string) $row['password_hash'], PASSWORD_DEFAULT)) {
-            $newHash = password_hash($password, PASSWORD_DEFAULT);
-            Database::execute('UPDATE users SET password_hash = ? WHERE id = ?', [$newHash, $userId]);
-        }
-
-        Database::execute(
-            'UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?',
-            [$now->format('Y-m-d H:i:s'), $userId]
-        );
-
+        [$userId, $stamp] = $identity;
         Session::regenerate();
+        Csrf::rotate();
+        Session::set('credential_stamp', $stamp);
         Session::set('user_id', $userId);
 
         self::$booted = false;
         self::boot();
 
-        Audit::log('auth.login', 'users', $userId, null, [
-            'email'     => $email,
-            'user_type' => $row['user_type'],
-        ]);
+        Audit::log('auth.login', 'users', $userId);
 
         return ['success' => true];
     }
@@ -220,13 +170,15 @@ final class Auth
     private static function loadUser(int $userId): ?AuthUser
     {
         $userRow = Database::selectOne(
-            'SELECT id, company_id, user_type, email, first_name, last_name, status
+            'SELECT id, company_id, user_type, email, first_name, last_name, status, password_hash
              FROM users
              WHERE id = ? AND deleted_at IS NULL',
             [$userId]
         );
 
-        if ($userRow === null || $userRow['status'] !== 'active') {
+        if ($userRow === null || $userRow['status'] !== 'active'
+            || !AdminCertificate::allows($userId, $userRow['user_type'])
+            || !hash_equals(hash('sha256', $userRow['password_hash']), (string) Session::get('credential_stamp'))) {
             return null;
         }
 

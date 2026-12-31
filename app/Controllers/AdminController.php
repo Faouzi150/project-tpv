@@ -13,6 +13,7 @@ use App\Core\Session;
 use App\Core\Validator;
 use App\Core\View;
 use App\Exceptions\NotFoundException;
+use App\Exceptions\HttpException;
 use App\Repositories\CompanyRepository;
 use App\Repositories\PlanRepository;
 
@@ -63,21 +64,16 @@ final class AdminController
     public function activateCompany(Request $request): Response
     {
         // On utilise 'target_company_id' car 'company_id' est une clé protégée nettoyée par Request::clean()
-        $companyId = (int) ($request->input('target_company_id') ?? $request->input('company_id'));
-        $planCode  = trim((string) $request->input('plan_code'));
-
-        $check = Validator::make([
-            'target_company_id' => $companyId,
-            'plan_code'         => $planCode,
-        ], [
+        $check = Validator::make($request->all(), [
             'target_company_id' => 'required|int|min:1',
-            'plan_code'         => 'required|string',
+            'plan_code' => 'required|string|max:50',
         ]);
-
         if ($check->fails()) {
-            Session::flash('error', 'Données d\'activation invalides.');
+            Session::flash('error', 'Données d’activation invalides.');
             return Response::redirect('/admin/dashboard');
         }
+        $companyId = $check->validated()['target_company_id'];
+        $planCode = $check->validated()['plan_code'];
 
         $company = Database::selectOne(
             "SELECT * FROM companies WHERE id = ? AND deleted_at IS NULL",
@@ -106,11 +102,14 @@ final class AdminController
         $planId = (int) $plan['id'];
 
         Database::transaction(static function () use ($companyId, $company, $planId, $planCode): void {
-            Database::execute(
-                "UPDATE companies SET status = 'active', activated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                [$companyId]
+            $changed = Database::execute(
+                "UPDATE companies SET status = 'active', activated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ? AND deleted_at IS NULL",
+                [$companyId, $company['status']]
             );
 
+            if ($changed !== 1) {
+                throw new HttpException(409, 'Cette demande a déjà été traitée.');
+            }
             Database::execute(
                 "UPDATE users SET status = 'active' WHERE company_id = ? AND status = 'pending' AND deleted_at IS NULL",
                 [$companyId]
@@ -142,8 +141,16 @@ final class AdminController
 
     public function rejectCompany(Request $request): Response
     {
-        $companyId = (int) ($request->input('target_company_id') ?? $request->input('company_id'));
-        $reason    = trim((string) $request->input('reason', 'Demande refusée par la plateforme.'));
+        $check = Validator::make($request->all(), [
+            'target_company_id' => 'required|int|min:1',
+            'reason' => 'nullable|string|max:500',
+        ]);
+        if ($check->fails()) {
+            Session::flash('error', 'Données de refus invalides.');
+            return Response::redirect('/admin/dashboard');
+        }
+        $companyId = $check->validated()['target_company_id'];
+        $reason = $check->validated()['reason'] ?? 'Demande refusée par la plateforme.';
 
         $company = Database::selectOne(
             "SELECT * FROM companies WHERE id = ? AND deleted_at IS NULL",
@@ -155,11 +162,14 @@ final class AdminController
         }
 
         Database::transaction(static function () use ($companyId, $company, $reason): void {
-            Database::execute(
-                "UPDATE companies SET status = 'closed', suspension_reason = ? WHERE id = ?",
+            $changed = Database::execute(
+                "UPDATE companies SET status = 'closed', suspension_reason = ? WHERE id = ? AND status = 'pending' AND deleted_at IS NULL",
                 [$reason, $companyId]
             );
 
+            if ($changed !== 1) {
+                throw new HttpException(409, 'Cette demande a déjà été traitée.');
+            }
             Database::execute(
                 "UPDATE users SET status = 'disabled' WHERE company_id = ? AND deleted_at IS NULL",
                 [$companyId]

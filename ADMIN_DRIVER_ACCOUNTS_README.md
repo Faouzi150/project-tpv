@@ -40,7 +40,7 @@ unzip project-tpv-admin-driver-accounts.zip
 ## Comportement
 
 - **Création** : fiche chauffeur sans compte + email (format et unicité **globale** vérifiés)
-  + mot de passe (12 caractères minimum, confirmation) → compte créé actif, rôle `driver`,
+  + mot de passe (15 caractères minimum, 72 octets maximum, confirmation) → compte créé actif, rôle `driver`,
   fiche rattachée. Le chauffeur se connecte ensuite sur `/login` avec cet email.
 - **Réinitialisation** : nouveau mot de passe + confirmation + case à cocher (contrôlée aussi
   côté serveur) ; lève tout verrouillage temporaire.

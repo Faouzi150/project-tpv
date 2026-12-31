@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 5 - Etape 1 : couche données de l'exploitation (arrêts, lignes, services, départs, affectations).
  * Vérifie les repositories, les règles métier, les conflits bus / chauffeur (triggers + procédures de triggers.sql),

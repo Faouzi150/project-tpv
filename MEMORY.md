@@ -40,9 +40,9 @@
   - `PlatformRepository`, `BusRepository`, `StopRepository`, `DriverRepository`, `CompanyRepository`, `PlanRepository`.
 - **Routes actives :** `/login`, `POST /logout`, `/dashboard` (espace entreprise), `/admin/dashboard` (espace plateforme).
 - **Comptes de test locaux :**
-  - Super Admin : `superadmin@transport-saas.dz` / `SuperAdmin1234!`
-  - Entreprise 1 (Sétif) : `admin@trans-setif.dz` / `AdminSetif1234!`
-  - Entreprise 2 (Alger) : `admin@alger-trans.dz` / `AdminAlger1234!`
+  - Super Admin : `superadmin@transport-saas.dz` (secret fourni à l’installation)
+  - Entreprise 1 (Sétif) : `admin@trans-setif.dz` (secret fourni à l’installation)
+  - Entreprise 2 (Alger) : `admin@alger-trans.dz` (secret fourni à l’installation)
 
 ---
 

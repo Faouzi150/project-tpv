@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Suite de tests automatisés d'isolation multi-entreprises (Lot 2B).
  *

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests « Utilisateurs & Comptes » (/utilisateurs, console admin unique réservée à
  * l'administrateur d'entreprise) : liste filtrable (rôle + recherche), création de compte
@@ -124,6 +126,7 @@ function loginAs(?int $userId): void
 {
     Auth::logout();
     if ($userId !== null) {
+        Session::set('credential_stamp', hash('sha256', Database::selectOne('SELECT password_hash FROM users WHERE id = ?', [$userId])['password_hash']));
         Session::set('user_id', $userId);
         Auth::boot();
     }
@@ -246,7 +249,7 @@ try {
     Database::execute("INSERT INTO user_roles (user_id, role_id, scope) VALUES (?, ?, 'company')", [$d3User, $roleRow('driver')]);
     Database::execute('UPDATE drivers SET user_id = ? WHERE id = ?', [$d3User, $d3]);
 
-    $pw = 'MotDePasse1234!';
+    $pw = bin2hex(random_bytes(20));
 
     // ------------------------------------------------------------- [1] Page, filtres, recherche, raccourcis
     echo "\n[1/10] Page /utilisateurs, filtres, recherche et raccourcis...\n";
@@ -372,7 +375,7 @@ try {
 
     $r = send($router, 'POST', '/utilisateurs', [...$base, 'password' => 'court', 'password_confirmation' => 'court']);
     assertTest($r['status'] === 422, "Mot de passe trop court : refusé (422)", d($r));
-    assertHtml($r, '12 et 200', "Mot de passe trop court : longueur minimale expliquée");
+    assertHtml($r, '15 caractères', "Mot de passe trop court : longueur minimale expliquée");
 
     $r = send($router, 'POST', '/utilisateurs', [...$base, 'first_name' => '']);
     assertTest($r['status'] === 422, "Prénom manquant : refusé (422)", d($r));

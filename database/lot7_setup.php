@@ -19,6 +19,7 @@ declare(strict_types=1);
  * --dry-run : affiche ce qui serait fait, sans rien écrire.
  */
 
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;

@@ -160,7 +160,7 @@ final class DocumentController
     {
         $plan = $this->prepareDownload($id, false);
         Audit::log('document.downloaded', 'documents', $id, null, null);
-        return $this->stream($plan['path'], $plan['headers']);
+        return $this->stream($request, $plan['path'], $plan['headers']);
     }
 
     /** Affichage dans le navigateur : images seulement ; un PDF est téléchargé. */
@@ -173,7 +173,7 @@ final class DocumentController
 
         $plan = $this->prepareDownload($id, true);
         Audit::log('document.viewed', 'documents', $id, null, null);
-        return $this->stream($plan['path'], $plan['headers']);
+        return $this->stream($request, $plan['path'], $plan['headers']);
     }
 
     /**
@@ -233,7 +233,7 @@ final class DocumentController
      *
      * @param list<string> $headers
      */
-    private function stream(string $path, array $headers): Response
+    private function stream(Request $request, string $path, array $headers): Response
     {
         if (PHP_SAPI === 'cli') {
             return Response::html('', 200);
@@ -245,9 +245,12 @@ final class DocumentController
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+        $response = new Response();
         foreach ($headers as $header) {
-            header($header);
+            [$name, $value] = explode(': ', $header, 2);
+            $response->header($name, $value);
         }
+        \App\Core\SecurityHeaders::apply($response, $request)->send();
         readfile($path);
         exit;
     }

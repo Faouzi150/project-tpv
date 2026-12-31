@@ -102,7 +102,7 @@
             ' . \App\Core\View::render('partials/ds-input', [
                 'name' => 'password',
                 'type' => 'password',
-                'label' => 'Mot de passe (12 caractères minimum) *',
+                'label' => 'Mot de passe (15 caractères minimum, 72 octets maximum) *',
                 'icon' => '🔒',
                 'placeholder' => '••••••••••••',
                 'required' => true,

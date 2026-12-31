@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 4 - Etape 2 : CRUD de la flotte (bus et chauffeurs) à travers le routeur
  * (authentification, contexte entreprise, CSRF, permissions, validation, quotas, isolation, audit).
@@ -81,6 +83,7 @@ function loginAs(?int $userId): void
 {
     Auth::logout();
     if ($userId !== null) {
+        Session::set('credential_stamp', hash('sha256', Database::selectOne('SELECT password_hash FROM users WHERE id = ?', [$userId])['password_hash']));
         Session::set('user_id', $userId);
         Auth::boot();
     }

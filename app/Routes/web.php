@@ -52,9 +52,9 @@ return static function (Router $router): void {
     $router->get('/dashboard', [DashboardController::class, 'index'], [AuthMiddleware::class, TenantMiddleware::class]);
 
     // Espace Plateforme (Super Admin) - Validation et gestion des entreprises
-    $router->get('/admin/dashboard', [AdminController::class, 'dashboard'], [AuthMiddleware::class, PlatformMiddleware::class]);
-    $router->post('/admin/companies/activate', [AdminController::class, 'activateCompany'], [AuthMiddleware::class, PlatformMiddleware::class, CsrfMiddleware::class]);
-    $router->post('/admin/companies/reject', [AdminController::class, 'rejectCompany'], [AuthMiddleware::class, PlatformMiddleware::class, CsrfMiddleware::class]);
+    $router->get('/admin/dashboard', [AdminController::class, 'dashboard'], [AuthMiddleware::class, PlatformMiddleware::class, PermissionMiddleware::class . ':platform.companies.view']);
+    $router->post('/admin/companies/activate', [AdminController::class, 'activateCompany'], [AuthMiddleware::class, PlatformMiddleware::class, PermissionMiddleware::class . ':platform.companies.activate', CsrfMiddleware::class]);
+    $router->post('/admin/companies/reject', [AdminController::class, 'rejectCompany'], [AuthMiddleware::class, PlatformMiddleware::class, PermissionMiddleware::class . ':platform.companies.suspend', CsrfMiddleware::class]);
 
     // Flotte (Lot 4) : bus et chauffeurs de l'entreprise courante.
     // Ordre des middlewares : authentification, contexte entreprise, CSRF, puis permission de la route.

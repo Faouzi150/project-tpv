@@ -68,7 +68,7 @@ final class Config
     /** Le debug n'est jamais actif en production, quelle que soit la valeur de APP_DEBUG. */
     public static function isDebug(): bool
     {
-        return (bool) self::get('app.debug', false) && self::get('app.env', 'production') !== 'production';
+        return (bool) self::get('app.debug', false) && in_array(self::get('app.env'), ['local', 'test'], true);
     }
 
     /** @return array<string, string> */

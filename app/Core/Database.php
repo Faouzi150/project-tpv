@@ -20,7 +20,11 @@ final class Database
 
     private static function connect(): PDO
     {
-        $c = (array) Config::get('database');
+        $c = (array) (Config::get('database') ?: Config::get('mysql'));
+        if ($c['user'] === '' || (Config::get('app.env') === 'production' &&
+            (strtolower($c['user']) === 'root' || strlen($c['pass']) < 16))) {
+            throw new \RuntimeException('Configuration du compte applicatif MySQL invalide.');
+        }
 
         $dsn = ((string) $c['socket']) !== ''
             ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=%s', $c['socket'], $c['name'], $c['charset'])
@@ -35,8 +39,11 @@ final class Database
 
         // Dates en UTC, mode SQL strict, collation explicite
         $pdo->exec(sprintf(
-            "SET NAMES %s COLLATE %s, time_zone = '%s', sql_mode = '%s'",
-            $c['charset'], $c['collation'], $c['timezone'], $c['sql_mode']
+            "SET NAMES %s COLLATE %s", $c['charset'], $c['collation']
+        ));
+        $pdo->exec(sprintf(
+            "SET time_zone = '%s', sql_mode = '%s'",
+            $c['timezone'], $c['sql_mode']
         ));
 
         return $pdo;

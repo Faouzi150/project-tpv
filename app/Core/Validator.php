@@ -10,13 +10,13 @@ use DateTimeImmutable;
 /**
  * Règles (séparées par |, ou tableau si une règle contient un |) :
  *   required, nullable, string, int, decimal, bool, email, date (AAAA-MM-JJ), datetime (AAAA-MM-JJ HH:MM),
- *   time (HH:MM), password (12 à 200 caractères, non modifié), min:n, max:n, in:a,b,c, regex:/…/, confirmed.
+ *   time (HH:MM), password (15 caractères minimum, 72 octets maximum, non modifié), min:n, max:n, in:a,b,c, regex:/…/, confirmed.
  * min / max : longueur pour un texte, valeur pour int et decimal.
  */
 final class Validator
 {
-    private const PASSWORD_MIN = 12;
-    private const PASSWORD_MAX = 200;
+    private const PASSWORD_MIN = 15;
+    private const PASSWORD_MAX_BYTES = 72;
 
     /** @var array<string, string> */
     private array $errors = [];
@@ -84,6 +84,10 @@ final class Validator
 
         $value = $this->data[$field] ?? null;
         $isPassword = $has('password');
+        if (is_string($value) && (str_contains($value, "\0") || !mb_check_encoding($value, 'UTF-8'))) {
+            $this->fail($field, ':field est invalide.');
+            return;
+        }
         if (is_string($value) && !$isPassword) {
             $value = trim($value);
         }
@@ -101,7 +105,7 @@ final class Validator
             }
             return;
         }
-        if (!is_scalar($value)) {                 // tableaux (champ[]=…) et objets refusés
+        if (!is_scalar($value) || is_bool($value) || (($isPassword || $has('string') || $has('email')) && !is_string($value))) {                 // tableaux (champ[]=…) et objets refusés
             $this->fail($field, ':field est invalide.');
             return;
         }
@@ -146,8 +150,8 @@ final class Validator
             }
         } elseif ($isPassword) {
             $length = mb_strlen($value);
-            if ($length < self::PASSWORD_MIN || $length > self::PASSWORD_MAX) {
-                $this->fail($field, sprintf(':field doit contenir entre %d et %d caractères.', self::PASSWORD_MIN, self::PASSWORD_MAX));
+            if ($length < self::PASSWORD_MIN || strlen($value) > self::PASSWORD_MAX_BYTES) {
+                $this->fail($field, ':field doit contenir au moins 15 caractères et au plus 72 octets, sans caractère nul.');
                 return;
             }
         }

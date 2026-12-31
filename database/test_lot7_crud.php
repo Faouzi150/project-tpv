@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 7 - Partie 2 : écrans Finances à travers le routeur (tableau de bord et KPIs DZD,
  * transactions manuelles, catégories, exports CSV) : droits d'accès (finances.view / create /
@@ -120,6 +122,7 @@ function loginAs(?int $userId): void
 {
     Auth::logout();
     if ($userId !== null) {
+        Session::set('credential_stamp', hash('sha256', Database::selectOne('SELECT password_hash FROM users WHERE id = ?', [$userId])['password_hash']));
         Session::set('user_id', $userId);
         Auth::boot();
     }

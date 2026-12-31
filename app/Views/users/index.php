@@ -68,7 +68,7 @@ $filterParams  = ['list_role' => $filterRole, 'list_q' => $filterQuery];
             <br><small>Si le rôle « Chauffeur » est choisi, la fiche sélectionnée sera rattachée au compte dans la même opération.</small>
         </p>
         <p><label>Mot de passe *
-            <input type="password" name="password" required minlength="12" autocomplete="new-password"></label><?= $err('password') ?></p>
+            <input type="password" name="password" required minlength="15" autocomplete="new-password"></label><?= $err('password') ?></p>
         <p><label>Confirmation du mot de passe *
             <input type="password" name="password_confirmation" required autocomplete="new-password"></label></p>
         <button type="submit">Créer le compte</button>
@@ -148,7 +148,7 @@ $filterParams  = ['list_role' => $filterRole, 'list_q' => $filterQuery];
                                     <input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>">
                                 <?php endforeach; ?>
                                 <label>Nouveau mot de passe *
-                                    <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+                                    <input type="password" name="password" required minlength="15" autocomplete="new-password"></label>
                                 <label>Confirmation *
                                     <input type="password" name="password_confirmation" required autocomplete="new-password"></label>
                                 <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Je confirme la réinitialisation du mot de passe</label>

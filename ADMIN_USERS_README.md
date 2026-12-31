@@ -60,7 +60,7 @@ rm -f app/Controllers/DriverAccountController.php \
 ## Comportement
 
 - **Création** : prénom, nom, email (format et unicité **globale** vérifiés), mot de passe
-  (12 caractères minimum, confirmation) et rôle. Les rôles proposés sont les rôles métier
+  (15 caractères minimum, 72 octets maximum, confirmation) et rôle. Les rôles proposés sont les rôles métier
   seedés (`driver`, `accountant`, `fleet_manager`, `manager`, `dispatcher`) — liste blanche
   stricte : `company_admin` est exclu (impossible de créer un second administrateur depuis
   cette console) et les rôles sur mesure éventuels ne sont pas proposés. Si le rôle est `driver`, une fiche chauffeur sans

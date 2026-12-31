@@ -13,13 +13,11 @@ final class Audit
 
     private static ?int $userId    = null;
     private static ?int $companyId = null;
-    private static string $ip      = '';
-    private static string $userAgent = '';
 
+    /** No longer retain raw IP addresses or arbitrary User-Agent values. */
     public static function init(Request $request): void
     {
-        self::$ip        = substr($request->ip(), 0, 45);
-        self::$userAgent = $request->userAgent();
+        self::setActor(null, null);
     }
 
     /** Qui agit ? Renseigné par l'authentification (lot 2B) pour que chaque écriture porte l'acteur. */
@@ -54,12 +52,15 @@ final class Audit
                     $entityId,
                     self::encode($old),
                     self::encode($new),
-                    self::$ip !== '' ? self::$ip : null,
-                    self::$userAgent !== '' ? self::$userAgent : null,
+                    null,
+                    null,
                 ]
             );
+            if (in_array($action, ['user.account_created', 'user.account_toggled', 'user.password_reset', 'company.activated', 'company.rejected'], true)) {
+                Logger::warning('security.access_changed', ['action' => $action, 'entity_id' => $entityId]);
+            }
         } catch (Throwable $e) {
-            Logger::error('Écriture du journal d\'audit impossible', ['action' => $action, 'error' => $e->getMessage()]);
+            Logger::error('Écriture du journal d\'audit impossible', ['action' => $action, 'class' => $e::class]);
             if ($critical) {
                 throw $e;
             }
@@ -81,13 +82,9 @@ final class Audit
     /** Jamais de mot de passe, de hachage ni de jeton dans le journal. */
     private static function redact(array $values): array
     {
-        foreach ($values as $key => $value) {
-            if (is_string($key) && preg_match('/pass|hash|token|secret|csrf/i', $key) === 1) {
-                $values[$key] = '[masqué]';
-            } elseif (is_array($value)) {
-                $values[$key] = self::redact($value);
-            }
-        }
+        // Only retain structured event metadata. Free text in business records can
+        // contain personal information even when the field name looks harmless.
+        $values = array_intersect_key($values, array_flip(['role', 'status', 'target_type', 'doc_type', 'intact', 'own', 'bus_id', 'driver_id', 'target_id', 'route_id']));
         return $values;
     }
 }

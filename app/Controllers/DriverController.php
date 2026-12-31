@@ -149,7 +149,7 @@ final class DriverController
         $repo   = new DriverRepository();
         $driver = $repo->findOrFail($id);
 
-        if ((string) $request->input('confirm') !== '1') {
+        if (!in_array($request->input('confirm'), ['1', 1], true)) {
             Session::flash('error', 'Cochez la case de confirmation pour supprimer ce chauffeur.');
             return Response::redirect(sprintf('/chauffeurs/%d/modifier', $id));
         }

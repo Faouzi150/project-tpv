@@ -8,30 +8,30 @@ use App\Controllers\ErrorController;
 use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\Logger;
+use App\Core\Config;
+use App\Core\RateLimit;
+use App\Exceptions\HttpException;
 use App\Core\Request;
 use App\Core\Router;
 use App\Core\SecurityHeaders;
 use App\Core\Session;
 
+$request = null;
 try {
     $request = Request::fromGlobals();
-} catch (Throwable $e) {
-    SecurityHeaders::apply(ErrorController::render($e, null), null)->send();
-    return;
-}
-
-Session::init($request);
-Audit::init($request);
-Auth::boot();
-
-foreach ($request->suspicious() as $key) {
-    Logger::warning('Clé interdite ignorée', ['key' => $key, 'path' => $request->path(), 'ip' => $request->ip()]);
-}
-
-$router = new Router();
-(require BASE_PATH . '/app/Routes/web.php')($router);
-
-try {
+    // TLS redirect belongs to the canonical production vhost (also covers static files).
+    if (Config::get('app.env') === 'production' && !$request->isSecure()) {
+        throw new HttpException(403, 'HTTPS requis.');
+    }
+    RateLimit::check($request);
+    Session::init($request);
+    Audit::init($request);
+    Auth::boot();
+    if ($request->suspicious() !== []) {
+        Logger::warning('request.forbidden_fields');
+    }
+    $router = new Router();
+    (require BASE_PATH . '/app/Routes/web.php')($router);
     $response = $router->dispatch($request);
 } catch (Throwable $e) {
     $response = ErrorController::render($e, $request);

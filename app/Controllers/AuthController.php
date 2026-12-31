@@ -32,7 +32,7 @@ final class AuthController
 
         $check = Validator::make($input, [
             'email'    => 'required|email',
-            'password' => 'required|string',
+            'password' => 'required|string|max:2048',
         ], [
             'email'    => 'L\'adresse email',
             'password' => 'Le mot de passe',
@@ -42,7 +42,7 @@ final class AuthController
             return Response::html(View::render('auth/login', [
                 'title'  => 'Connexion - Transport SaaS',
                 'errors' => $check->errors(),
-                'old'    => ['email' => (string) ($input['email'] ?? '')],
+                'old'    => ['email' => is_string($input['email']) ? $input['email'] : ''],
             ]), 422);
         }
 
@@ -119,27 +119,6 @@ final class AuthController
             $errors['password_confirm'] = 'La confirmation ne correspond pas au mot de passe.';
         }
 
-        // Unicité globale de l'email utilisateur
-        $cleanEmail = strtolower(trim((string) $input['email']));
-        if ($cleanEmail !== '') {
-            $existingUser = Database::selectOne('SELECT id FROM users WHERE email = ?', [$cleanEmail]);
-            if ($existingUser !== null) {
-                $errors['email'] = 'Cette adresse email est déjà utilisée.';
-            }
-        }
-
-        // Unicité du registre de commerce si renseigné
-        $cleanRc = trim((string) ($input['registration_no'] ?? ''));
-        if ($cleanRc !== '') {
-            $existingCompany = Database::selectOne(
-                'SELECT id FROM companies WHERE registration_no = ? AND deleted_at IS NULL',
-                [$cleanRc]
-            );
-            if ($existingCompany !== null) {
-                $errors['registration_no'] = 'Ce numéro de registre de commerce est déjà enregistré.';
-            }
-        }
-
         if ($errors !== []) {
             $old = array_map(static fn ($v) => is_scalar($v) ? (string) $v : '', $input);
             unset($old['password'], $old['password_confirm']);
@@ -152,53 +131,61 @@ final class AuthController
 
         $val = $check->validated();
 
-        Database::transaction(static function () use ($val, $cleanEmail, $cleanRc, $input): void {
-            // 1. Création de l'entreprise en statut pending
-            $companyId = Database::insert(
-                'INSERT INTO companies (name, registration_no, email, phone, city, country, timezone, currency, locale, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    trim((string) $val['company_name']),
-                    $cleanRc !== '' ? $cleanRc : null,
-                    strtolower(trim((string) $val['company_email'])),
-                    trim((string) ($input['phone'] ?? '')) !== '' ? trim((string) $input['phone']) : null,
-                    trim((string) $val['city']),
-                    'DZ',
-                    'Africa/Algiers',
-                    'DZD',
-                    'fr',
-                    'pending',
-                ]
-            );
-
-            // 2. Création de l'administrateur de l'entreprise (en statut pending)
-            $passwordHash = password_hash((string) $val['password'], PASSWORD_DEFAULT);
-            $userId = Database::insert(
-                'INSERT INTO users (company_id, user_type, email, password_hash, first_name, last_name, phone, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    $companyId,
-                    'company',
-                    $cleanEmail,
-                    $passwordHash,
-                    trim((string) $val['first_name']),
-                    trim((string) $val['last_name']),
-                    trim((string) ($input['phone'] ?? '')) !== '' ? trim((string) $input['phone']) : null,
-                    'pending',
-                ]
-            );
-
-            // 3. Attribution du rôle company_admin
-            $adminRole = Database::selectOne("SELECT id FROM roles WHERE code = 'company_admin' AND scope = 'company'");
-            if ($adminRole !== null) {
-                Database::execute(
-                    'INSERT INTO user_roles (user_id, role_id, scope) VALUES (?, ?, ?)',
-                    [$userId, (int) $adminRole['id'], 'company']
+        $cleanEmail = $val['email'];
+        $cleanRc = $val['registration_no'] ?? '';
+        // Rely on the database uniqueness constraints (including concurrent registrations).
+        try {
+            Database::transaction(static function () use ($val, $cleanEmail, $cleanRc): void {
+                // 1. Création de l'entreprise en statut pending
+                $companyId = Database::insert(
+                    'INSERT INTO companies (name, registration_no, email, phone, city, country, timezone, currency, locale, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [
+                        trim((string) $val['company_name']),
+                        $cleanRc !== '' ? $cleanRc : null,
+                        strtolower(trim((string) $val['company_email'])),
+                        $val['phone'] ?? null,
+                        trim((string) $val['city']),
+                        'DZ',
+                        'Africa/Algiers',
+                        'DZD',
+                        'fr',
+                        'pending',
+                    ]
                 );
-            }
-        });
 
-        Session::flash('success', 'Votre inscription a été enregistrée avec succès ! Votre compte sera activé après validation par le Super Administrateur.');
+                // 2. Création de l'administrateur de l'entreprise (en statut pending)
+                $passwordHash = password_hash((string) $val['password'], PASSWORD_DEFAULT);
+                $userId = Database::insert(
+                    'INSERT INTO users (company_id, user_type, email, password_hash, first_name, last_name, phone, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [
+                        $companyId,
+                        'company',
+                        $cleanEmail,
+                        $passwordHash,
+                        trim((string) $val['first_name']),
+                        trim((string) $val['last_name']),
+                        $val['phone'] ?? null,
+                        'pending',
+                    ]
+                );
+
+                // 3. Attribution du rôle company_admin
+                $adminRole = Database::selectOne("SELECT id FROM roles WHERE code = 'company_admin' AND scope = 'company'");
+                if ($adminRole !== null) {
+                    Database::execute(
+                        'INSERT INTO user_roles (user_id, role_id, scope) VALUES (?, ?, ?)',
+                        [$userId, (int) $adminRole['id'], 'company']
+                    );
+                }
+            });
+        } catch (\PDOException $e) {
+            if (Database::driverCode($e) !== 1062) {
+                throw $e;
+            }
+        }
+        Session::flash('success', 'Si votre demande est recevable, elle sera examinée par la plateforme.');
         return Response::redirect('/login');
     }
 

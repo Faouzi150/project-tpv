@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 8 - vérifications statiques de l'interface (Design SaaS, badges, responsive) :
  * feuille de tokens chargée par le layout, aucun JavaScript ni style inline dans les vues
