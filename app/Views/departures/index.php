@@ -54,6 +54,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
     </label>
     <label><input type="checkbox" name="unassigned" value="1"<?= $filters['unassigned'] === '1' ? ' checked' : '' ?>> Sans bus</label>
     <button type="submit">Filtrer</button>
+    <a href="/departs?date_from=&amp;date_to=&amp;status=&amp;route_id=&amp;unassigned=">Toutes les dates</a>
     <a href="/departs">Réinitialiser</a>
 </form>
 
