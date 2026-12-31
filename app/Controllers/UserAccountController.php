@@ -75,8 +75,8 @@ final class UserAccountController
         $roleCodes = array_map(static fn (array $r): string => (string) $r['code'], $service->creatableRoles());
 
         $check  = Validator::make($request->all(), [
-            'first_name' => ['required', 'max:80'],
-            'last_name'  => ['required', 'max:80'],
+            'first_name' => ['required', 'string', 'max:80'],
+            'last_name'  => ['required', 'string', 'max:80'],
             'email'      => ['required', 'email', 'max:190'],
             'password'   => ['required', 'password', 'confirmed'],
             'role'       => ['required', 'in:' . implode(',', $roleCodes)],

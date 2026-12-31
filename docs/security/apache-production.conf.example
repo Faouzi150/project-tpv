@@ -1,0 +1,31 @@
+# Substitute the actual hostname, paths and certificate. Direct TLS; mod_ssl, headers, rewrite.
+<VirtualHost *:80>
+    ServerName transport.example.invalid
+    Redirect permanent / https://transport.example.invalid/
+</VirtualHost>
+<VirtualHost *:443>
+    ServerName transport.example.invalid
+    DocumentRoot /srv/transport/public
+    SSLEngine on
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    SSLCertificateFile /etc/transport/fullchain.pem
+    SSLCertificateKeyFile /etc/transport/privkey.pem
+    <Directory /srv/transport/public>
+        AllowOverride AuthConfig FileInfo Options
+        Require all granted
+        DirectoryIndex index.php
+    </Directory>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always set X-Content-Type-Options nosniff
+    Header always set X-Frame-Options DENY
+    # Static/error responses as well; preserve the controller's stricter download policy.
+    Header always setifempty Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    # Optional platform MFA: configure a dedicated client CA, maintained CRL, and
+    # expose mod_ssl variables to PHP (never map an HTTP header to these variables).
+    # SSLCACertificateFile /etc/transport/admin-ca.pem
+    # SSLCARevocationFile /etc/transport/admin-ca.crl
+    # SSLCARevocationCheck chain
+    # SSLVerifyClient optional
+    # SSLVerifyDepth 2
+    # SSLOptions +StdEnvVars +ExportCertData
+</VirtualHost>

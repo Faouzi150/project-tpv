@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 4 - Etape 1 : quotas d'abonnement sur BusRepository / DriverRepository.
  * Crée des entreprises de test (RC-LOT4-xxxxx) avec les formules essentiel (5 bus / 10 chauffeurs),

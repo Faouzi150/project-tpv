@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Core\Config;
 use App\Core\Logger;
 
+ini_set('display_errors', '0');
+umask(0077); // Runtime state and newly created log files are private by default.
+
 if (PHP_VERSION_ID < 80100) {
     http_response_code(500);
     exit('PHP 8.1 ou plus est requis.');
@@ -33,7 +36,6 @@ ini_set('zend.exception_ignore_args', '1');   // pas de mots de passe dans les t
 
 // Erreurs : jamais affichées brutes ; journalisées. Le mode debug est géré par ErrorController.
 error_reporting(E_ALL);
-ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('error_log', Config::path('storage/logs/php-error.log'));
 
@@ -43,7 +45,7 @@ set_error_handler(static function (int $severity, string $message, string $file,
     }
     if ($severity === E_DEPRECATED || $severity === E_USER_DEPRECATED) {
         // Une dépréciation (ex. mise à jour de PHP) est journalisée, elle ne doit pas casser la page.
-        Logger::warning('Déprécation PHP', ['message' => $message, 'file' => $file, 'line' => $line]);
+        Logger::warning('Déprécation PHP', ['file' => $file, 'line' => $line]);
         return true;
     }
     throw new ErrorException($message, 0, $severity, $file, $line);
@@ -52,7 +54,7 @@ set_error_handler(static function (int $severity, string $message, string $file,
 // Filet de sécurité : exception hors du routeur (avant le routage, par exemple)
 set_exception_handler(static function (Throwable $e): void {
     Logger::error('Exception non interceptée', [
-        'class' => $e::class, 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine(),
+        'class' => $e::class, 'file' => $e->getFile(), 'line' => $e->getLine(),
     ]);
     if (!headers_sent()) {
         http_response_code(500);
@@ -64,6 +66,6 @@ set_exception_handler(static function (Throwable $e): void {
 register_shutdown_function(static function (): void {
     $error = error_get_last();
     if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
-        Logger::error('Erreur fatale PHP', $error);
+        Logger::error('Erreur fatale PHP', array_intersect_key($error, array_flip(['type', 'file', 'line'])));
     }
 });

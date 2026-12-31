@@ -1,10 +1,15 @@
 Options -Indexes -MultiViews
+Require all granted
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
     # Fichiers et dossiers cachés (.env, .git...) : jamais servis
     RewriteRule (^|/)\. - [F,L]
+
+    # An accidentally copied real file is not a public endpoint.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule !^(?:index\.php|assets/css/[a-zA-Z0-9_-]+\.css|assets/icons/[a-zA-Z0-9_-]+\.svg)$ - [F,L]
 
     # Tout ce qui n'est pas un fichier réel (assets) passe par le contrôleur frontal
     RewriteCond %{REQUEST_FILENAME} !-f
@@ -17,5 +22,10 @@ Options -Indexes -MultiViews
 </IfModule>
 
 <FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Never publish editor backups, private files, database dumps or test scripts.
+<FilesMatch "(?i)(~$|\.(?:bak|old|orig|save|swp|sql|log|zip|tar|gz)(?:$|[-.])|^(?:test_|seed_).*\.php$)">
     Require all denied
 </FilesMatch>

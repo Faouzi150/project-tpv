@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 6 - Etape 1 : parc, conformité, maintenance, carburant, incidents, documents et alertes.
  * Vérifie les repositories et services, les règles métier (dont le blocage d'affectation d'un bus en maintenance,

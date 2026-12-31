@@ -18,6 +18,7 @@ final class ErrorController
         403 => 'Accès refusé',
         404 => 'Page introuvable',
         405 => 'Méthode non autorisée',
+        409 => 'Conflit',
         413 => 'Requête trop volumineuse',
         422 => 'Données invalides',
         429 => 'Trop de requêtes',
@@ -69,17 +70,15 @@ final class ErrorController
             'status' => $status,
             'class'  => $e::class,
             'method' => $request?->method(),
-            'path'   => $request?->path(),
-            'ip'     => $request?->ip(),
         ];
         if ($status >= 500) {
-            Logger::error($e->getMessage(), $context + [
-                'file' => $e->getFile(), 'line' => $e->getLine(), 'trace' => $e->getTraceAsString(),
+            Logger::error('request.failed', $context + [
+                'file' => $e->getFile(), 'line' => $e->getLine(),
             ]);
-        } elseif ($status === 401 || $status === 403 || $status === 429) {
-            Logger::warning($e->getMessage() !== '' ? $e->getMessage() : 'Accès refusé', $context);
-        } else {
-            Logger::debug($e->getMessage() !== '' ? $e->getMessage() : 'Erreur client', $context);
+        } elseif ($status === 401 || $status === 403) {
+            Logger::warning('request.denied', $context);
+        } elseif ($status !== 429) {
+            Logger::debug('request.invalid', $context);
         }
     }
 }

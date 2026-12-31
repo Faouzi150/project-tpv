@@ -162,7 +162,7 @@ final class FinanceSyncService
                     $result['fuel']++;
                 }
             } catch (BusinessRuleException | NotFoundException $e) {
-                Logger::warning('finance.backfill.fuel_failed', ['fuel_id' => (int) $f['id'], 'error' => $e->getMessage()]);
+                Logger::warning('finance.backfill.fuel_failed', ['fuel_id' => (int) $f['id'], 'class' => $e::class]);
             }
         }
 
@@ -183,7 +183,7 @@ final class FinanceSyncService
                     $result['maintenance']++;
                 }
             } catch (BusinessRuleException | NotFoundException $e) {
-                Logger::warning('finance.backfill.maintenance_failed', ['maintenance_id' => (int) $m['id'], 'error' => $e->getMessage()]);
+                Logger::warning('finance.backfill.maintenance_failed', ['maintenance_id' => (int) $m['id'], 'class' => $e::class]);
             }
         }
 

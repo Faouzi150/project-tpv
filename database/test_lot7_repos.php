@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 7 - Partie 1 : finances (recettes / dépenses), liaison automatique avec fuel_logs et
  * maintenance_records, et requêtes KPIs de rentabilité (DZD).

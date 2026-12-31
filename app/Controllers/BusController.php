@@ -150,7 +150,7 @@ final class BusController
         $repo = new BusRepository();
         $bus  = $repo->findOrFail($id);
 
-        if ((string) $request->input('confirm') !== '1') {
+        if (!in_array($request->input('confirm'), ['1', 1], true)) {
             Session::flash('error', 'Cochez la case de confirmation pour supprimer ce bus.');
             return Response::redirect(sprintf('/bus/%d/modifier', $id));
         }

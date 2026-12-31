@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Tests Lot 6 - Etape 2 : écrans du parc (assurances, contrôles techniques, maintenance, carburant, incidents,
  * documents, alertes) à travers le routeur : accès, CSRF, permissions (dont les droits « _own » du chauffeur),
@@ -120,6 +122,7 @@ function loginAs(?int $userId): void
 {
     Auth::logout();
     if ($userId !== null) {
+        Session::set('credential_stamp', hash('sha256', Database::selectOne('SELECT password_hash FROM users WHERE id = ?', [$userId])['password_hash']));
         Session::set('user_id', $userId);
         Auth::boot();
     }

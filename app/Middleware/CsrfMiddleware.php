@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use App\Core\Csrf;
+use App\Core\Config;
 use App\Core\Logger;
 use App\Core\MiddlewareInterface;
 use App\Core\Request;
@@ -26,7 +27,7 @@ final class CsrfMiddleware implements MiddlewareInterface
 
         $token = $request->input('_csrf') ?? $request->header('x-csrf-token');
         if (!Csrf::verify($token)) {
-            Logger::warning('Jeton CSRF refusé', ['path' => $request->path(), 'ip' => $request->ip()]);
+            Logger::warning('csrf.rejected');
             throw new HttpException(403, "Le formulaire n'est plus valide (session expirée ou jeton incorrect). Rechargez la page puis réessayez.");
         }
         return $next($request);
@@ -39,12 +40,11 @@ final class CsrfMiddleware implements MiddlewareInterface
         if ($origin === null) {
             return;
         }
-        $host = parse_url($origin, PHP_URL_HOST);
-        $port = parse_url($origin, PHP_URL_PORT);
-        $originHost = is_string($host) ? strtolower($host) . ($port !== null && $port !== false ? ':' . $port : '') : '';
-
-        if ($originHost === '' || $originHost !== strtolower((string) $request->header('host'))) {
-            Logger::warning('Origine refusée', ['origin' => $origin, 'path' => $request->path(), 'ip' => $request->ip()]);
+        $expected = Config::get('app.env') === 'production'
+            ? rtrim((string) Config::get('app.url'), '/')
+            : ($request->isSecure() ? 'https://' : 'http://') . $request->header('host');
+        if (strcasecmp($origin, $expected) !== 0) {
+            Logger::warning('csrf.origin_rejected');
             throw new HttpException(403, 'Origine non autorisée.');
         }
     }

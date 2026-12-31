@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Script CLI de génération des données de démonstration multi-entreprises (Lot 2B).
  *
  * Crée deux entreprises distinctes pour tester l'isolation stricte des données :
  * 1. "Trans-Sétif Express" (ID 1)
- *    - Admin : admin@trans-setif.dz / AdminSetif1234!
+ *    - Admin : admin@trans-setif.dz
  *    - Bus : 19-123-00 (Mercedes Travego), 19-456-00 (Isuzu Turquoise)
  *    - Arrêts : Gare Routière Sétif, Station Ain Oulmene
  *
  * 2. "Alger Trans Lignes" (ID 2)
- *    - Admin : admin@alger-trans.dz / AdminAlger1234!
+ *    - Admin : admin@alger-trans.dz
  *    - Bus : 16-789-00 (MAN Lion's Coach)
  *    - Arrêts : Gare Routière Caroubier, Station Bab Ezzouar
  *
@@ -23,10 +25,18 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;
+use App\Core\Validator;
+
+$setif = getenv('DEMO_SETIF_PASSWORD');
+$alger = getenv('DEMO_ALGER_PASSWORD');
+if ($setif === $alger || Validator::make(compact('setif', 'alger'), ['setif' => 'required|password', 'alger' => 'required|password'])->fails()) {
+    fwrite(STDERR, "Deux mots de passe distincts sont requis : DEMO_SETIF_PASSWORD et DEMO_ALGER_PASSWORD.\n");
+    exit(1);
+}
 
 echo "=== Injection des données de démonstration multi-entreprises ===\n";
 
-Database::transaction(static function (): void {
+Database::transaction(static function () use ($setif, $alger): void {
     // 1. Rôles indispensables
     $adminRole = Database::selectOne("SELECT id FROM roles WHERE code = 'company_admin' AND scope = 'company'");
     if ($adminRole === null) {
@@ -59,7 +69,7 @@ Database::transaction(static function (): void {
 
     // Utilisateur Admin 1
     $u1Email = 'admin@trans-setif.dz';
-    $u1Hash  = password_hash('AdminSetif1234!', PASSWORD_DEFAULT);
+    $u1Hash  = password_hash($setif, PASSWORD_DEFAULT);
     $u1 = Database::selectOne("SELECT id FROM users WHERE email = ?", [$u1Email]);
     if ($u1 === null) {
         $u1Id = Database::insert(
@@ -110,7 +120,7 @@ Database::transaction(static function (): void {
 
     // Utilisateur Admin 2
     $u2Email = 'admin@alger-trans.dz';
-    $u2Hash  = password_hash('AdminAlger1234!', PASSWORD_DEFAULT);
+    $u2Hash  = password_hash($alger, PASSWORD_DEFAULT);
     $u2 = Database::selectOne("SELECT id FROM users WHERE email = ?", [$u2Email]);
     if ($u2 === null) {
         $u2Id = Database::insert(
@@ -142,8 +152,8 @@ Database::transaction(static function (): void {
         [$c2Id, $c2Id]
     );
 
-    echo "Entreprise 1 créée : Trans-Sétif Express (ID: {$c1Id}) -> Admin: {$u1Email} / AdminSetif1234!\n";
-    echo "Entreprise 2 créée : Alger Trans Lignes (ID: {$c2Id}) -> Admin: {$u2Email} / AdminAlger1234!\n";
+    echo "Entreprise 1 créée : Trans-Sétif Express (ID: {$c1Id}) -> Admin: {$u1Email}\n";
+    echo "Entreprise 2 créée : Alger Trans Lignes (ID: {$c2Id}) -> Admin: {$u2Email}\n";
 });
 
 echo "Données de démo injectées avec succès !\n";

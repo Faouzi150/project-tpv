@@ -1,0 +1,2 @@
+# Fail closed if Apache is accidentally pointed at the checkout. Use public/ as DocumentRoot.
+Require all denied

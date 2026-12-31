@@ -573,7 +573,7 @@ final class FinanceController
             throw new \RuntimeException('Impossible de préparer l\'export CSV.');
         }
         foreach ($rows as $row) {
-            fputcsv($fh, $row, ';', '"', '\\');
+            fputcsv($fh, $row, ';', '"', '');
         }
         rewind($fh);
         $csv = (string) stream_get_contents($fh);
@@ -595,22 +595,15 @@ final class FinanceController
         return $value === null ? '' : number_format($value, $decimals, ',', '');
     }
 
-    /**
-     * Neutralise l'injection de formules CSV : une cellule texte commençant (après espaces)
-     * par =, +, @ — ou par - suivi d'autre chose qu'un chiffre — est préfixée d'une apostrophe,
-     * ce qui la force en texte dans les tableurs. Les nombres négatifs formatés (-123,45)
-     * ne sont pas concernés.
-     */
+    /** Les cellules texte ne doivent jamais être interprétées comme des formules. */
     private function csvCell(string $value): string
     {
         $probe = ltrim($value, " \t\r\n");
         if ($probe === '') {
             return $value;
         }
-        $first  = $probe[0];
-        $second = $probe[1] ?? '';
-        if (in_array($first, ['=', '+', '@'], true)
-            || ($first === '-' && $second !== '' && !ctype_digit($second) && $second !== ',')) {
+        // Numeric columns use csvNum(); these fields are always untrusted text.
+        if (in_array($probe[0], ['=', '+', '-', '@'], true)) {
             return "'" . $value;
         }
 

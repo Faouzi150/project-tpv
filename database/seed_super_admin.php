@@ -2,28 +2,19 @@
 
 declare(strict_types=1);
 
-/**
- * Script CLI de création du Super Administrateur de la plateforme.
- * Usage :
- *   php database/seed_super_admin.php [email] [password] [first_name] [last_name]
- * Par défaut :
- *   email      : superadmin@transport-saas.dz
- *   password   : SuperAdmin1234!
- *   first_name : Super
- *   last_name  : Admin
- */
-
+// CLI only. Supply the password via a one-shot environment variable, never argv.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;
+use App\Core\Validator;
 
-$email     = strtolower(trim($argv[1] ?? 'superadmin@transport-saas.dz'));
-$password  = $argv[2] ?? 'SuperAdmin1234!';
-$firstName = trim($argv[3] ?? 'Super');
-$lastName  = trim($argv[4] ?? 'Admin');
-
-if (strlen($password) < 12) {
-    fwrite(STDERR, "Erreur : Le mot de passe doit comporter au moins 12 caractères.\n");
+$email = strtolower(trim($argv[1] ?? 'superadmin@transport-saas.dz'));
+$password = getenv('SEED_ADMIN_PASSWORD');
+$firstName = 'Super';
+$lastName = 'Admin';
+if ($argc > 2 || Validator::make(compact('email', 'password'), ['email' => 'required|email', 'password' => 'required|password'])->fails()) {
+    fwrite(STDERR, "Usage : fournir SEED_ADMIN_PASSWORD et exécuter seed_super_admin.php [email].\n");
     exit(1);
 }
 
@@ -38,10 +29,13 @@ if ($role === null) {
 $roleId = (int) $role['id'];
 
 Database::transaction(static function () use ($email, $password, $firstName, $lastName, $roleId): void {
-    $existing = Database::selectOne("SELECT id FROM users WHERE email = ?", [$email]);
+    $existing = Database::selectOne("SELECT id, user_type FROM users WHERE email = ? FOR UPDATE", [$email]);
     $hash = password_hash($password, PASSWORD_DEFAULT);
 
     if ($existing !== null) {
+        if ($existing['user_type'] !== 'platform') {
+            throw new RuntimeException('Cet email appartient à une entreprise.');
+        }
         $userId = (int) $existing['id'];
         Database::execute(
             "UPDATE users SET password_hash = ?, first_name = ?, last_name = ?, status = 'active', failed_logins = 0, locked_until = NULL, user_type = 'platform', company_id = NULL, deleted_at = NULL WHERE id = ?",

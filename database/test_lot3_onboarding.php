@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/local_only.php';
+
 /**
  * Suite de tests automatisés pour le Lot 3 :
  * Cycle complet d'onboarding (Inscription -> Blocage pending -> Activation Super Admin + Souscription + Catégories financières -> Connexion autorisée).
@@ -40,7 +42,7 @@ try {
     $uniq = (string) random_int(10000, 99999);
     $testRc    = 'RC-LOT3-' . $uniq;
     $testEmail = 'admin.lot3_' . $uniq . '@test-transport.dz';
-    $testPass  = 'MotDePasse1234!';
+    $testPass  = bin2hex(random_bytes(20));
     $compEmail = 'contact.lot3_' . $uniq . '@test-transport.dz';
     $compName  = 'Test Transport Lot3 ' . $uniq;
 
@@ -82,7 +84,7 @@ try {
 
     $loginAttempt = Auth::attempt($testEmail, $testPass);
     assertTest($loginAttempt['success'] === false, "La tentative de connexion est REFUSÉE tant que le compte/entreprise est pending");
-    assertTest(str_contains($loginAttempt['error'] ?? '', 'attente'), "Le message indique clairement que le compte est en attente de validation");
+    assertTest(($loginAttempt['error'] ?? '') === 'Identifiants incorrects.', "Le message ne révèle pas le statut du compte");
 
     echo "\n[3/4] Validation et activation par le Super Administrateur...\n";
 
@@ -90,6 +92,7 @@ try {
     if ($superAdmin === null) {
         throw new RuntimeException("Aucun super admin trouvé. Exécutez seed_super_admin.php d'abord.");
     }
+    Session::set('credential_stamp', hash('sha256', Database::selectOne('SELECT password_hash FROM users WHERE id = ?', [(int) $superAdmin['id']])['password_hash']));
     Session::set('user_id', (int) $superAdmin['id']);
     Auth::boot();
 
@@ -159,6 +162,16 @@ try {
     assertTest($actualExpenses === $expectedExpenses, "Les catégories de dépenses correspondent exactement");
 
     Auth::logout();
+    // Use only this test's newly created account, never a deployed account.
+    $failure = ['success' => false, 'error' => 'Identifiants incorrects.'];
+    for ($i = 0; $i < 5; ++$i) {
+        assertTest(Auth::attempt($testEmail, 'wrong') === $failure, 'Échec non révélateur');
+    }
+    assertTest(Auth::attempt($testEmail, $testPass) === $failure, 'Compte bloqué même avec le bon mot de passe');
+    assertTest(Auth::attempt($uniq . '@unknown.invalid', $testPass) === $failure, 'Réponse identique pour un compte inconnu');
+    $lock = Database::selectOne('SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), locked_until) AS remaining FROM users WHERE id = ?', [$user['id']]);
+    assertTest((int)$lock['remaining'] > 840 && (int)$lock['remaining'] <= 900, 'Verrou de 15 minutes enregistré');
+    Database::execute('UPDATE users SET locked_until = UTC_TIMESTAMP() - INTERVAL 1 SECOND WHERE id = ?', [$user['id']]);
     $loginSuccess = Auth::attempt($testEmail, $testPass);
     assertTest($loginSuccess['success'] === true, "La connexion de l'entreprise activée est maintenant 100% SUCCÈS !");
 
