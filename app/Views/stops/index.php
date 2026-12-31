@@ -19,6 +19,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/arrets?' . http_bu
         'label' => '+ Ajouter un arrêt',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/arrets/nouveau',
     ]) : ''),
 ], null) ?>
 

@@ -21,6 +21,7 @@ $hm = static fn (int $m): string => intdiv($m, 60) . ' h ' . str_pad((string) ($
         'label' => '+ Créer une ligne',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/lignes/nouveau',
     ]) : ''),
 ], null) ?>
 

@@ -28,6 +28,7 @@ $hasFilter = $filters['q'] !== '' || $filters['route_id'] !== '' || $filters['is
         'label' => '+ Créer un service',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/services/nouveau',
     ]) : ''),
 ], null) ?>
 

@@ -29,6 +29,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/bus?' . http_build
         'label' => '+ Ajouter un bus',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/bus/nouveau',
     ]) : '') .
     '<form method="get" action="/bus" class="ds-form ds-mt-1">' .
     \App\Core\View::render('partials/ds-input', [

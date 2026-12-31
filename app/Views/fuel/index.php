@@ -22,6 +22,7 @@ $money = static fn (float $v): string => number_format($v, 2, ',', ' ');
         'label' => '+ Enregistrer un plein',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/carburant/nouveau',
     ]) : ''),
 ], null) ?>
 

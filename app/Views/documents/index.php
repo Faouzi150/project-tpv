@@ -21,6 +21,7 @@ $size = static fn (int $b): string => $b >= 1048576 ? number_format($b / 1048576
         'label' => '+ Envoyer un document',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/documents/nouveau',
     ]) : ''),
 ], null) ?>
 

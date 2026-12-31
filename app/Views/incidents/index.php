@@ -24,6 +24,7 @@ $hasFilter = implode('', $filters) !== '';
         'label' => '+ Déclarer un incident',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/incidents/nouveau',
     ]) : ''),
 ], null) ?>
 

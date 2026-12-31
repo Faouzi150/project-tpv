@@ -22,6 +22,7 @@ $pageUrl = static fn (array $filters, int $page): string => '/departs?' . http_b
         'label' => '+ Créer un départ',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/departs/nouveau',
     ]) : '') .
     '<p class="ds-mt-1 ds-text-sm">
         Les départs récurrents se génèrent depuis un <a href="/services">service 🕒</a>.

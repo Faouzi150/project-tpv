@@ -21,6 +21,7 @@ $hasFilter = implode('', $filters) !== '';
         'label' => '+ Programmer une maintenance',
         'variant' => 'primary',
         'icon' => '➕',
+        'href' => '/maintenances/nouveau',
     ]) : ''),
 ], null) ?>
 
