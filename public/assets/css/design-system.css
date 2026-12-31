@@ -15,11 +15,12 @@
     --ds-bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 35%, #312e81 100%);
     --ds-bg: #0f172a;
 
-    /* Teinte translucide sans flou de fond : cartes et formulaires peuvent être imbriqués. */
     --ds-glass: rgba(255, 255, 255, 0.52);
     --ds-glass-soft: rgba(255, 255, 255, 0.35);
     --ds-glass-border: rgba(255, 255, 255, 0.40);
     --ds-glass-border-soft: rgba(255, 255, 255, 0.25);
+    --ds-glass-blur: blur(16px) saturate(180%);
+    --ds-glass-blur-soft: blur(8px) saturate(150%);
 
     --ds-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     --ds-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -156,6 +157,7 @@ body {
     line-height: var(--ds-line-height);
     color: var(--ds-text-inverse);
     background: var(--ds-bg-gradient);
+    background-attachment: fixed;
     min-height: 100vh;
 }
 
@@ -404,6 +406,7 @@ fieldset .ds-btn-secondary:hover {
 .ds-card,
 .ds-card-soft {
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
     border: 1px solid var(--ds-glass-border);
     border-radius: var(--ds-radius);
     box-shadow: var(--ds-shadow-sm);
@@ -415,6 +418,7 @@ fieldset .ds-btn-secondary:hover {
 
 .ds-card-soft {
     background: var(--ds-glass-soft);
+    backdrop-filter: var(--ds-glass-blur-soft);
 }
 
 .ds-card-header {
@@ -621,6 +625,7 @@ fieldset .ds-btn-secondary:hover {
     padding: var(--ds-space-6) var(--ds-space-4);
     margin: var(--ds-space-4) 0;
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
     border: 1px solid var(--ds-glass-border);
     border-radius: var(--ds-radius);
     box-shadow: var(--ds-shadow-sm);
@@ -652,6 +657,7 @@ fieldset .ds-btn-secondary:hover {
     gap: var(--ds-space-3);
     padding: var(--ds-space-3) var(--ds-space-4);
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
     border: 1px solid var(--ds-glass-border);
     border-radius: var(--ds-radius);
     box-shadow: var(--ds-shadow-sm);
@@ -684,6 +690,7 @@ fieldset .ds-btn-secondary:hover {
     margin: var(--ds-space-3) 0;
     border-radius: var(--ds-radius);
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
     border: 1px solid var(--ds-glass-border);
     box-shadow: var(--ds-shadow-sm);
 }
@@ -691,6 +698,7 @@ fieldset .ds-btn-secondary:hover {
 /* Tableaux d'alertes : fond plus opaque pour garantir la lisibilité des messages */
 .ds-table-alerts {
     background: rgba(255, 255, 255, 0.70);
+    backdrop-filter: var(--ds-glass-blur-soft);
     border: 1px solid var(--ds-glass-border);
 }
 
@@ -748,6 +756,7 @@ fieldset .ds-btn-secondary:hover {
     align-items: center;
     gap: var(--ds-space-2);
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
     border: 1px solid var(--ds-glass-border);
     border-radius: var(--ds-radius);
     box-shadow: var(--ds-shadow);
@@ -804,6 +813,7 @@ fieldset .ds-btn-secondary:hover {
     padding: var(--ds-space-4);
     margin: var(--ds-space-4) 0;
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
 }
 
 .ds-form legend {
@@ -990,6 +1000,7 @@ fieldset .ds-btn-secondary:hover {
     padding: var(--ds-space-4);
     margin: var(--ds-space-4) 0;
     background: var(--ds-glass);
+    backdrop-filter: var(--ds-glass-blur);
 }
 
 .ds-legend {
