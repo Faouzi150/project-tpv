@@ -70,7 +70,8 @@ $err = static fn (string $key): string => isset($errors[$key]) ? '<br><span role
 <?php if ($mode === 'edit' && $can['delete']): ?>
     <hr>
     <h2>Supprimer cette ligne</h2>
-    <p>Impossible tant que la ligne a des services ou des départs planifiés, affectés ou en cours.</p>
+    <p>Impossible tant que la ligne a des services ou des départs planifiés, affectés ou en cours. Supprimer un service ne supprime pas les départs déjà générés.</p>
+    <p><a href="/departs?route_id=<?= e((int) $id) ?>&amp;date_from=">Voir tous les départs de cette ligne (toutes dates)</a></p>
     <form method="post" action="/lignes/<?= e((int) $id) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="_method" value="DELETE">

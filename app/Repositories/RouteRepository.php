@@ -193,7 +193,12 @@ final class RouteRepository extends TenantRepository
         if ($services > 0 || $departures > 0) {
             throw new BusinessRuleException(
                 'ROUTE_IN_USE',
-                sprintf('Cette ligne a %d service(s) et %d départ(s) non terminés : supprimez ou annulez-les d\'abord.', $services, $departures)
+                sprintf(
+                    'Cette ligne a %d service(s) et %d départ(s) non terminés : supprimez-les ou annulez-les d\'abord. ' .
+                    'Astuce : la liste des départs est filtrée à partir d\'aujourd\'hui par défaut ; videz le champ « Du » pour voir aussi les départs passés.',
+                    $services,
+                    $departures
+                )
             );
         }
         return parent::delete($id, $deletedBy);
